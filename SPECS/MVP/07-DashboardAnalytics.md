@@ -143,7 +143,8 @@ Read-only analytics endpoints and the cache migration are specified in spec 08.
 Candidate extraction uses only the current approved saved profile. The only
 candidate approval is the main-profile save; there is no analytics editor or
 approval stage. Extraction may run automatically on first view of an existing
-profile. Private draft work never affects shared charts.
+profile. Private draft work never affects shared charts. In the owner workspace,
+charts appear when the latest draft is saved, as described in spec 08.
 
 Heatmap displays the most recent 12 calendar quarters. Intensity values map
 explicit labels occasional/regular/primary to 1/2/3; stripes identify year-only

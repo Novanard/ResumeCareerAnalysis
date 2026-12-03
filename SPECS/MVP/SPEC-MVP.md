@@ -24,8 +24,8 @@ A recruiter/company can access the shared candidate profile and ask natural-lang
 - Open shared candidate profile
 - View candidate information
 - Ask questions about the candidate
-- Receive answers based only on the candidate's stored profile/resume information
-- Explore planned candidate graphs and analytics described in spec 07;
+- Receive answers based only on the current approved, saved shared profile
+- Explore the candidate graphs and analytics described in spec 07;
   company role-specific viewing options are deferred.
 
 ## 3. Core MVP Flow
@@ -37,15 +37,15 @@ A recruiter/company can access the shared candidate profile and ask natural-lang
    after successful upload/parsing, without requiring a separate navigation click.
 6. AI asks relevant follow-up questions; the candidate can answer or skip them.
 7. AI proposes clearer wording and a polished profile using supported facts.
-8. Candidate reviews the proposal, requests revisions or edits it, and confirms it.
-9. Candidate can make further manual edits and explicitly save the interactive profile.
+8. Candidate reviews the draft, requests revisions or edits it, and may proceed without AI polishing.
+9. Candidate selects **Approve and save final profile** to approve and save the exact current draft revision.
 10. Candidate separately enables a shareable profile link.
 11. Recruiter opens the saved shared profile and asks questions.
 12. AI answers using only the approved, saved profile information.
 
-Draft work is persisted privately so the candidate can resume after refresh or
-login. Saving a draft is distinct from confirming a proposal, saving the final
-profile, and enabling sharing. Skipping questions or declining AI wording must
+The latest draft is persisted privately so the candidate can resume after refresh
+or login. Draft edits are saved privately. Final approval and saving are one
+action, and sharing is enabled separately. Skipping questions or declining AI wording must
 not prevent the candidate from reviewing and saving a factual profile.
 
 ## 4. Core Features
@@ -99,7 +99,7 @@ Examples may include:
 - Private resume text, refinement conversations, and superseded facts must not
   be used to reintroduce information the candidate removed or corrected.
 - The system should avoid inventing information not present in the candidate data.
-### Dashboard Graphs and Analytics (Planned)
+### Dashboard Graphs and Analytics
 - The overall product includes career timelines, skill recency heatmaps,
   skill depth/experience scatter plots, project technology sunbursts, impact
   waterfalls, job-rubric radar charts, eligibility checklists, evidence trace
@@ -191,21 +191,11 @@ it must not be reused as the refinement or approval state.
 - extracted_text
 - uploaded_at
 
-### Conversation
-- id
-- candidate_profile_id
-- created_at
+### Recruiter Q&A
+Recruiter transcripts stay in browser memory. The MVP does not persist recruiter
+conversations or messages. Candidate refinement history stays private in the
+draft workflow.
 
-### Message
-- id
-- conversation_id
-- role
-- content
-- created_at
-
-Conversation and Message above refer to recruiter Q&A. Candidate refinement
-history is private and must be distinguishable from recruiter conversations.
-The exact database schema may change as individual feature specifications are developed.
 ## 9. MVP Completion Criteria
 
 The MVP is considered functional when:
@@ -214,14 +204,14 @@ The MVP is considered functional when:
 - Different resume structures can be represented.
 - AI asks relevant follow-up questions and supports skipping them.
 - AI proposes polished content grounded in the resume and candidate answers.
-- Candidate reviews and confirms the exact proposed result before final saving.
+- Candidate reviews the draft and explicitly approves and saves its exact current revision.
 - Candidate can edit generated information.
 - Profile changes persist.
 - Private draft work can be resumed without changing the last saved profile.
 - AI failures, retries, and re-uploads do not silently overwrite saved edits.
 - Candidate profile can be accessed through a shared link.
 - Recruiter can ask questions about the candidate.
-- Answers are grounded in the candidate's stored information.
+- Answers are grounded in the current approved, saved shared profile.
 - Application is deployed and accessible online.
 
 ## 10. Specification Map and Implementation Boundary
@@ -233,7 +223,7 @@ The MVP is considered functional when:
 | [03 - Profile Refinement](./03-ProfileRefinement.md) | Private follow-up questions, candidate answers, and proposed polishing. |
 | [04 - Profile Review and Saving](./04-ProfileReviewAndSaving.md) | Review, confirmation, manual editing, persistence, and revision safety. |
 | [05 - Profile Sharing](./05-ProfileSharing.md) | Opt-in/revocable links, read-only public projection, sharing API/UI, and access checks. |
-| [06 - Recruiter Q&A](./06-RecruiterQA.md) | Proposed anonymous questions, saved-profile grounding, transient transcripts, access checks, and generation limits. |
+| [06 - Recruiter Q&A](./06-RecruiterQA.md) | Anonymous questions, saved-profile grounding, transient transcripts, access checks, and generation limits. |
 | [07 - Dashboard Graphs and Analytics](./07-DashboardAnalytics.md) | Seven profile-derived visualizations, three read-only company-context renderers, calculations, and evidence details; company data integration and viewer roles deferred. |
 | [08 - Analytics Data Contract](./08-AnalyticsDataContract.md) | Automatic saved-profile extraction, read-only owner/shared APIs, revision-bound cache, and migration 002; no separate analytics editing/approval. |
 
@@ -243,14 +233,15 @@ a private parsed draft. Parsing now persists separate drafts with a parsed
 baseline and revision metadata, preserving previously stored profiles.
 Follow-up questions, AI polishing, review, manual editing, and explicit final
 saving are implemented. Sharing is implemented locally, with its database
-migration applied and live sharing checks reported passing by the user; browser
-and deployment verification remain pending under spec 05. Recruiter Q&A
-and public deployment remain subsequent work. The live API smoke check in
+migration applied and live sharing checks reported passing by the user.
+Deployed-browser verification remains pending under spec 05. Recruiter Q&A is
+implemented locally, with live API smoke and synthetic model checks recorded in
+spec 06. Public deployment remains an MVP requirement awaiting verification.
+The live API smoke check in
 `Backend/scripts/verify-live-workflow.js` passed against Supabase and AI on
 2026-11-11, including the actual database final-save function. Coverage and
 remaining checks are recorded in specs 01, 03, and 04. Browser end-to-end
 verification and broader concurrency/security verification remain outstanding.
-The approved sharing API/UI specification and verification boundaries are
-recorded in spec 05. The proposed recruiter Q&A specification is recorded in
-spec 06 for review before implementation. Its transient, independent-question
-design defers the initial Conversation/Message database entities.
+Specs 05 and 06 record sharing and recruiter Q&A verification. Recruiter questions
+are independent and the transcript stays in browser memory. The initial
+Conversation and Message database entities are deferred.

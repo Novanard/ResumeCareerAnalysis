@@ -179,9 +179,11 @@ A candidate should be able to upload another resume in the future.
 
 Uploading a new resume starts a new private draft. The last approved, saved
 profile remains unchanged until the candidate reviews and saves its replacement.
-Replacing an existing draft with unsaved work requires an explicit candidate
-choice. Successful parsing or retries must not silently overwrite candidate
-edits or apply results from an older upload to a newer draft.
+The workspace opens the latest successfully parsed draft. A new upload creates a
+separate draft and keeps earlier drafts in storage. The workspace has no older-draft
+picker or re-upload confirmation for previously persisted draft edits. Leaving the
+profile page through its navigation controls prompts about unacknowledged local
+edits. Parsing retries preserve existing draft content.
 
 The exact resume-version-history behavior is outside the initial MVP unless required later.
 
@@ -218,7 +220,9 @@ If the AI service fails:
 
 * uploaded resume may remain stored
 * candidate is informed that profile generation failed
-* system should allow the operation to be retried later
+* the authenticated parse endpoint supports retrying a stored resume with extracted
+  text. The upload page currently offers re-upload only and does not poll or retry
+  a previously stored resume.
 
 ### Unauthorized Request
 
@@ -255,13 +259,8 @@ newly generated result. The existing **View private draft** header action remain
 available for returning to previously persisted work. Automatic opening neither
 approves nor shares the draft.
 
-The user should be able to understand whether the system is:
-
-* uploading the file
-* extracting content
-* generating the profile
-* finished
-* unable to complete the operation
+The page shows one processing state for upload, extraction, and generation,
+followed by a parsed, incomplete, or failed outcome.
 
 ---
 

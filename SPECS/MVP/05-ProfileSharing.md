@@ -2,8 +2,9 @@
 
 ## 1. Purpose and Status
 
-Approved specification. Local implementation is present; live migration and
-browser/deployment verification remain pending (see section 10).
+Sharing is implemented locally. The user reported applying the sharing migration
+and passing live API checks. Production hosting and deployed-browser verification
+remain pending (see section 10).
 
 Let a candidate explicitly share their approved, saved professional profile
 with a recruiter through a read-only URL. This follows
@@ -121,7 +122,7 @@ used. Do not embed or automatically fetch candidate-supplied URLs.
   already authorized in-flight response or already displayed page may retain
   content; subsequent requests must be denied.
 
-## 6. Proposed API
+## 6. API
 
 | Endpoint | Authentication | Behavior |
 | --- | --- | --- |

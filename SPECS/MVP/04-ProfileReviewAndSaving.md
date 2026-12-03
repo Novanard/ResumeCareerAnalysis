@@ -23,12 +23,10 @@ Analytics extraction failure cannot undo or delay successful profile saving.
 - Provide section-level manual editing during review. Candidate can add, change,
   or remove entries in named collections and additional sections, as well as
   edit name, contact information, headline, and summary.
-- Confirming means approving the exact currently displayed draft revision.
-- Confirmation does not enable sharing. The candidate next explicitly saves
-  the final profile; confirmation and saving may be consecutive UI actions.
-- Further content changes invalidate the earlier confirmation. The final Save
-  action must clearly approve and save the current edited version; it must not
-  silently rely on approval of an older proposal.
+- The **Approve and save final profile** action approves the exact currently
+  displayed draft revision and saves it atomically.
+- Later changes require a new explicit approve-and-save action. Sharing remains
+  a separate opt-in action under spec 05.
 - Skipping AI refinement leads to the same review and approval requirements.
 - Review controls use consistent padding, rounded borders, visible keyboard
   focus, and disabled states. Group draft actions separately from final approval;
@@ -37,7 +35,7 @@ Analytics extraction failure cannot undo or delay successful profile saving.
 
 ## 3. Workflow and Storage
 
-Conceptual draft states are `refining`, `review`, `confirmed`, and `saved`.
+Draft states are `refining`, `review`, and `saved`.
 Question/proposal requests have their own loading/error state. These are separate
 from resume processing states such as `parsed` and `parsing_failed`.
 
@@ -45,8 +43,6 @@ from resume processing states such as `parsed` and `parsing_failed`.
 | --- | --- |
 | Successful initial parse | Create a private draft; enter refining. |
 | Generate proposal or skip refinement | Enter review with valid draft content. |
-| Confirm current content | Enter confirmed with the approved draft revision. |
-| Change confirmed content | Return to review; clear prior confirmation. |
 | Explicitly approve and save current content | Validate and atomically update the saved profile; mark draft saved. |
 | Edit a saved profile or upload another resume | Open a private editing revision (or a separate draft for a new upload) based on the saved revision; preserve the saved profile. |
 
@@ -84,15 +80,14 @@ changes updates an already shared profile. Private draft edits remain invisible.
 Recruiter Q&A uses only the current saved shared content. Original resume text,
 private answers, drafts, internal metadata, and deleted/superseded facts must
 not be exposed or used as hidden sources. Recruiters cannot edit or approve.
-Detailed share-link authorization, revocation, and Q&A behavior require their
-own specifications before that work begins.
+Specs 05 and 06 define share-link authorization, revocation, and Q&A behavior.
 
 ## 6. Acceptance Criteria
 
 - Candidate sees the complete proposal and can understand what AI changed.
 - Candidate can reject polishing or manually add, edit, and delete profile content.
 - Approval refers to the current revision; changing it requires renewed approval
-  through confirmation or an explicit approve-and-save action.
+  through the explicit approve-and-save action.
 - Draft persistence does not alter the last saved or shared profile.
 - Final saving persists all fields together and survives refresh/login.
 - Repeating the same successful final-save request returns the saved draft
@@ -105,7 +100,7 @@ own specifications before that work begins.
 - Failed or stale saves preserve both the last saved profile and recoverable draft.
 - Concurrent edits, re-uploads, and delayed AI responses cannot silently overwrite
   candidate work.
-- Sharing is never enabled automatically by parsing, confirmation, or saving.
+- Sharing is enabled only through its explicit opt-in action.
 - Other users cannot read drafts or modify the candidate's profile.
 
 ## 7. Current Implementation
@@ -123,7 +118,7 @@ in one transaction. Later editing reopens the existing private draft record at
 a new revision based on current saved content; it does not change the saved
 profile until final saving. Original parsed baseline remains available in storage;
 complete version history is outside this implementation. Sharing and recruiter
-Q&A are not implemented.
+Q&A are implemented under specs 05 and 06.
 
 ## 8. Verification Coverage
 

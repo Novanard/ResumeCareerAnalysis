@@ -96,7 +96,7 @@ future storage, not a requirement to persist anonymous recruiter transcripts.
 Adding contextual follow-ups or persistent history requires a separate update
 covering visitor authorization, deletion/retention, and stale-fact handling.
 
-## 5. Proposed API and Model Boundary
+## 5. API and Model Boundary
 
 `POST /api/shared/profiles/:token/questions`
 

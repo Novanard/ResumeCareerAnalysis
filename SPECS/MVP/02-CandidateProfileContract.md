@@ -11,7 +11,8 @@ new schema version.
 
 Optional richer analytics use a separate versioned document under
 [08 - Analytics Data Contract](./08-AnalyticsDataContract.md). Its fields are
-not added to this v1 shape, and its approval/storage is independent.
+not added to this v1 shape. Analytics are cached separately and derive from the
+approved saved profile without a separate approval.
 
 The same content shape is used for parsed drafts, refined proposals, and saved
 profiles. Workflow state, revisions, questions, answers, and approval records
@@ -58,7 +59,7 @@ collections use `[]`.
       "degree": "B.Sc. Software Engineering",
       "field": "Software Engineering",
       "startDate": "2022",
-      "endDate": "2027",
+      "endDate": null,
       "current": true,
       "description": []
     }
@@ -150,6 +151,9 @@ For an explicitly ongoing experience or education entry:
 }
 ```
 
+The parser should follow this convention. The current v1 validator checks date
+format and field types independently.
+
 For an explicitly completed entry, `current` is `false`. When current status
 cannot be determined, it is `null`.
 
@@ -179,8 +183,7 @@ these same locations.
 
 Private drafts and proposals use the same content contract in separate storage.
 They must not overwrite these saved-profile fields until explicit final saving.
-The table's existing support for this content shape does not imply that draft,
-revision, or confirmation storage is already implemented.
+Draft and revision storage and final approval are described in specs 03 and 04.
 
 ## 7. Validation Requirements
 

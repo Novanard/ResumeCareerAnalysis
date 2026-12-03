@@ -117,7 +117,8 @@ Owner reads verify ownership and profile revision again before returning.
 Shared reads recheck sharing and profile revision after extraction, including
 cache hits. Revocation returns neutral 404; concurrent profile changes return
 409. Invalid model output/provider errors return retryable errors, not invented
-or stale values. Missing migration returns a setup-specific 503. The UI keeps the
+or stale values. A missing migration can return a setup-specific 503 on the initial cache failure.
+Reads during the failure cooldown can return the generic retry-in-a-minute 503. The UI keeps the
 basic profile readable while analytics load or fail and offers retry separately.
 
 Both routes use no-store. Public reads inherit no-referrer/noindex and the shared
@@ -127,7 +128,10 @@ implicit additional source from the analytics cache.
 
 ## 5. UI and Verification Status
 
-Saved-profile and shared-profile dashboards show read-only derived charts. The
+The owner workspace shows read-only derived charts when its latest draft is in
+the saved state. While the candidate is working on a private draft, the owner UI
+hides the charts. The owner API and active share links continue to use the current
+approved saved profile, including while private work is in progress. The
 candidate workspace explains that changes belong in the profile editor and no
 additional approval is required. Unsupported charts identify absent profile facts;
 they do not ask candidates to author or approve analytics.
