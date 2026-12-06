@@ -320,3 +320,31 @@ This smoke check covers PDF only. DOCX, invalid files, extraction failures,
 provider failures, retry/re-upload behavior, and ownership restrictions retain
 their acceptance requirements above; the smoke check alone does not establish
 complete coverage. Browser loading/error states require separate UI verification.
+
+### Synthetic CV quality check
+
+On 2026-12-06, the three upload-ready files in
+`Backend/test/fixtures/resumes` passed text extraction and live DeepSeek v1
+profile validation. A second run used the refinement service with in-memory
+draft storage to generate questions, skip them, and validate polished proposals.
+This check exercised the model and backend services without a browser, upload
+route, Supabase, final save, or analytics extraction.
+
+- **Detailed PDF** preserved employment months, ongoing status, volunteering,
+  and the measured 240 ms to 130 ms result. The February 2024 project start
+  disappeared from the parsed description. The date remains in the source CV,
+  but analytics cannot recover it from the saved profile unless the candidate
+  restores it before approval. The model asked five follow-up questions.
+- **Regular DOCX** preserved the work history and project technologies. The
+  model assigned the unlabeled education year to the start date and asked a
+  follow-up based on that assumption. Polishing also changed the completed
+  employment entry's current flag from false to null despite its end year.
+  The model asked three follow-up questions.
+- **Sparse PDF** left employer, title, and dates unknown. It grouped the
+  website fragment under experience, and the follow-up assumed it was a job.
+  The model asked two questions and kept the employer, title, and dates
+  unknown after polishing.
+
+These runs distinguish valid JSON from factual fidelity. In particular, check
+unsupported date assignments, preservation of explicit dates, and the context
+of unlabeled activities when reviewing model output.
