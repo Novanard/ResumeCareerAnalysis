@@ -67,6 +67,8 @@ export default function ProfileFollowupQuestions({ draft, accessToken, onUpdate,
         <button type="button" onClick={() => act('polish')}>Generate polished profile</button>
         <button type="button" onClick={() => act('review')}>Review and edit without polishing</button>
         <button type="button" onClick={() => act('finish', { finished: false })}>Resume questions</button>
+        {draft.questions_generated &&
+          <button type="button" onClick={() => act('questions', { nextRound: true })}>Generate another round</button>}
       </div> : <button type="button" disabled={hasUnsavedAnswer} onClick={() => act('finish', { finished: true })}>Finish questions for now</button>}
     </fieldset>
     <small>Your answers do not change the profile until the polishing and review stage.</small>

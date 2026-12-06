@@ -54,6 +54,27 @@ test('ownership is checked before AI generation', async () => {
   const { service } = setup(() => assert.fail('AI must not run'));
   await assert.rejects(service.generate({ ...input, userId: 'other' }), { statusCode: 404 });
 });
+test('another round from review retains history and adds only new questions', async () => {
+  const answered = { id: 'old', section: 'Projects', text: 'What did you build?', status: 'answered', answer: 'The UI' };
+  const pending = { id: 'pending', section: 'Projects', text: 'When?', status: 'pending', answer: null };
+  const { service, get } = setup(async ({ input: modelInput }) => {
+    assert.equal(JSON.parse(modelInput).previousQuestions[0].answer, 'The UI');
+    return { questions: [
+      { section: 'Projects', text: ' WHAT DID YOU BUILD? ', reason: 'Duplicate' },
+      { section: 'Projects', text: 'What did the UI do?', reason: 'Clarify its purpose' },
+    ] };
+  }, false, { state: 'review', questions_generated: true, questions_finished: true, questions: [answered, pending] });
+
+  const draft = await service.generate({ ...input, nextRound: true });
+  assert.equal(draft.state, 'refining');
+  assert.equal(draft.questions_finished, false);
+  assert.deepEqual(draft.questions[0], answered);
+  assert.equal(draft.questions[1].status, 'skipped');
+  assert.equal(draft.questions[2].text, 'What did the UI do?');
+  assert.equal(draft.questions.length, 3);
+  await assert.rejects(service.generate({ ...input, nextRound: true }), { statusCode: 409 });
+  assert.deepEqual(get(), draft);
+});
 test('invalid AI output and provider failures preserve draft state', async () => {
   for (const fn of [async () => { throw Error('provider'); }, async () => ({ questions: [{}] })]) {
     const { service, get } = setup(fn);

@@ -153,6 +153,15 @@ export async function verifyBackendSession(
   return (body as AuthMeResponse).user
 }
 
+export class ResumeUploadError extends Error {
+  readonly retryResumeId?: string
+
+  constructor(message: string, retryResumeId?: string) {
+    super(message)
+    this.retryResumeId = retryResumeId
+  }
+}
+
 export async function uploadResume(
   file: File,
   accessToken: string,
@@ -170,13 +179,13 @@ export async function uploadResume(
     body: formData,
   })
 
-  const body = (await response.json()) as UploadResumeResponse | { error?: string }
+  const body = (await response.json()) as UploadResumeResponse | { error?: string; retryResumeId?: string }
 
   if (!response.ok) {
     const message = 'error' in body && body.error
       ? body.error
       : 'Unable to upload resume.'
-    throw new Error(message)
+    throw new ResumeUploadError(message, 'retryResumeId' in body ? body.retryResumeId : undefined)
   }
 
   return (body as UploadResumeResponse).resume
