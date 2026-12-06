@@ -152,3 +152,6 @@ has not been applied by the agent. Live Supabase/AI extraction, RPC execution,
 concurrent database writes, RLS privileges, cascading deletion, and transaction
 rollback remain integration checks. Automated tests use mocked providers/storage;
 they do not prove those database or factual-extraction guarantees.
+
+On 2026-12-06, a read-only check of the configured Supabase endpoint returned
+HTTP 526. Migration 002 status and the live database checks remain unverified.

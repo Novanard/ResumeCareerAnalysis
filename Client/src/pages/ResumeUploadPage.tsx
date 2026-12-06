@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from 'react'
-import { uploadResume } from '../services/api'
+import { ResumeUploadError, retryResumeParsing, uploadResume } from '../services/api'
 import '../styles/resume-upload.css'
 
 interface ResumeUploadPageProps {
@@ -13,7 +13,6 @@ type FileStatus =
   | { type: 'valid'; message: string }
   | { type: 'error'; message: string }
   | { type: 'uploading'; message: string }
-  | { type: 'success'; message: string }
 
 const acceptedExtensions = ['pdf', 'docx']
 const maximumFileSize = 5 * 1024 * 1024
@@ -24,6 +23,7 @@ function ResumeUploadPage({
   onSignOut,
 }: ResumeUploadPageProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [retryResumeId, setRetryResumeId] = useState<string | null>(null)
   const [status, setStatus] = useState<FileStatus>({
     type: 'idle',
     message: 'No file selected.',
@@ -31,6 +31,7 @@ function ResumeUploadPage({
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
+    setRetryResumeId(null)
 
     if (!file) {
       setSelectedFile(null)
@@ -64,16 +65,17 @@ function ResumeUploadPage({
     setStatus({ type: 'uploading', message: 'Uploading and processing your resume. Your draft will open when ready...' })
 
     try {
-      const resume = await uploadResume(selectedFile, accessToken)
+      const resume = retryResumeId
+        ? await retryResumeParsing(retryResumeId, accessToken)
+        : await uploadResume(selectedFile, accessToken)
       if (resume.processing_status === 'parsed') {
         onViewProfile()
         return
       }
-      setStatus({
-        type: 'success',
-        message: 'Resume uploaded, but your draft is not ready yet. Profile generation must finish before it can open.',
-      })
+      setRetryResumeId(resume.id)
+      setStatus({ type: 'error', message: 'Resume stored. Retry profile generation when it is available.' })
     } catch (error) {
+      if (error instanceof ResumeUploadError && error.retryResumeId) setRetryResumeId(error.retryResumeId)
       setStatus({
         type: 'error',
         message: error instanceof Error ? error.message : 'Unable to upload resume.',
@@ -124,12 +126,11 @@ function ResumeUploadPage({
             type="button"
             disabled={
               !selectedFile ||
-              status.type === 'uploading' ||
-              status.type === 'success'
+              status.type === 'uploading'
             }
             onClick={handleUpload}
           >
-            {status.type === 'uploading' ? 'Processing resume...' : 'Upload resume'}
+            {status.type === 'uploading' ? 'Processing resume...' : retryResumeId ? 'Retry profile generation' : 'Upload resume'}
           </button>
         </section>
       </main>

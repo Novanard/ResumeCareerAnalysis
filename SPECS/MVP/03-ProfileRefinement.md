@@ -95,7 +95,7 @@ stale result and offer regeneration. Retries must not duplicate persisted answer
 
 ## 7. Current Implementation Boundary
 
-The question stage is implemented: one persisted batch of up to five questions,
+The question stage is implemented: persisted rounds of up to five new questions,
 answer/skip/revise controls, finish/resume, owner-only access, and optimistic
 revision checks. Existing drafts receive empty question history when migration
 202611100002 is applied. Questions are generated explicitly by the candidate.
@@ -104,9 +104,12 @@ validation and revision checks before storing results. Review and editing are
 implemented under specification 04. Question answers alone do not change profile
 content; the candidate explicitly generates a proposal. Only newly supplied or
 changed answers are reapplied in later polishing rounds so unchanged historical
-answers do not restore manually deleted facts. Questions remain one batch per
-import; candidates can return to revise its answers. Automatic generation of
-additional question batches is not implemented.
+answers do not restore manually deleted facts. Candidates can request another
+round after finishing questions or from profile review. New questions use the
+current private draft and previous question history. Existing answers are
+preserved, exact duplicate questions are filtered, and a successful new round
+marks any unanswered questions from earlier rounds as skipped. If generation
+fails or finds no new questions, the existing draft remains unchanged.
 
 ## 8. Verification Coverage
 

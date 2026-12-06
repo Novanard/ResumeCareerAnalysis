@@ -220,9 +220,10 @@ If the AI service fails:
 
 * uploaded resume may remain stored
 * candidate is informed that profile generation failed
-* the authenticated parse endpoint supports retrying a stored resume with extracted
-  text. The upload page currently offers re-upload only and does not poll or retry
-  a previously stored resume.
+* The upload page offers **Retry profile generation** when a resume was stored
+  and its text was extracted. Retry uses the authenticated parse endpoint and
+  the same stored file during that upload session. Choosing a file starts a new
+  upload. Extraction failures require choosing or uploading a file again.
 
 ### Unauthorized Request
 

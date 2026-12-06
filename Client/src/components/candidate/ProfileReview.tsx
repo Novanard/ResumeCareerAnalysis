@@ -90,6 +90,8 @@ export default function ProfileReview({ draft, accessToken, onUpdate, onDirty }:
           <button className="review-button" type="button" disabled={!dirty} onClick={() => act('edit', { content })}>Save draft edits</button>
           <button className="review-button" type="button" disabled={dirty} onClick={() => act('polish')}>Polish again with AI</button>
           <button className="review-button" type="button" disabled={dirty} onClick={() => act('finish', { finished: false })}>Return to questions</button>
+          {draft.state === 'review' && draft.questions_generated && draft.questions_finished &&
+            <button className="review-button" type="button" disabled={dirty} onClick={() => act('questions', { nextRound: true })}>Generate another round</button>}
           {draft.proposal && <button className="review-button review-button-danger" type="button" disabled={dirty} onClick={() => act('reject')}>Reject AI changes and restore prior draft</button>}
         </div>
         <div className="review-approval">

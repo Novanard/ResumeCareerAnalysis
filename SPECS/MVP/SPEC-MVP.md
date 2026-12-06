@@ -36,6 +36,7 @@ A recruiter/company can access the shared candidate profile and ask natural-lang
 5. System saves the parsed result as a private draft and automatically opens it
    after successful upload/parsing, without requiring a separate navigation click.
 6. AI asks relevant follow-up questions; the candidate can answer or skip them.
+   The candidate can request another round after finishing the current one.
 7. AI proposes clearer wording and a polished profile using supported facts.
 8. Candidate reviews the draft, requests revisions or edits it, and may proceed without AI polishing.
 9. Candidate selects **Approve and save final profile** to approve and save the exact current draft revision.
@@ -47,6 +48,8 @@ The latest draft is persisted privately so the candidate can resume after refres
 or login. Draft edits are saved privately. Final approval and saving are one
 action, and sharing is enabled separately. Skipping questions or declining AI wording must
 not prevent the candidate from reviewing and saving a factual profile.
+When upload and extraction succeed, the upload page can retry AI parsing
+against the stored resume during the current upload session.
 
 ## 4. Core Features
 ### Authentication

@@ -98,7 +98,7 @@ function createApp({
       try {
         const draft = await refinement[method]({
           revision: req.body?.revision, status: req.body?.status,
-          answer: req.body?.answer, finished: req.body?.finished,
+          answer: req.body?.answer, finished: req.body?.finished, nextRound: req.body?.nextRound,
           content: req.body?.content, approved: req.body?.approved,
           userId: req.user.id, draftId: req.params.draftId, questionId: req.params.questionId,
         });
@@ -152,11 +152,19 @@ function createApp({
           });
 
           if (resumeParser.isConfigured()) {
-            const result = await resumeParser.parseResume({
-              resumeId: processedResume.id,
-              userId: req.user.id,
-            });
-            return res.status(201).json(result);
+            try {
+              const result = await resumeParser.parseResume({
+                resumeId: processedResume.id,
+                userId: req.user.id,
+              });
+              return res.status(201).json(result);
+            } catch (error) {
+              const known = error instanceof CandidateProfileParsingError || error instanceof CandidateProfileServiceError || error instanceof ResumeServiceError;
+              return res.status(known ? error.statusCode : 500).json({
+                error: known ? error.message : "Unable to parse resume",
+                retryResumeId: processedResume.id,
+              });
+            }
           }
 
           return res.status(201).json({ resume: processedResume });
