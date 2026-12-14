@@ -3,8 +3,9 @@ const { fromCandidateProfileRow } = require('../mappers/candidateProfileMapper')
 const { validateProfileAnalytics } = require('../validation/profileAnalyticsValidator');
 const { emptyProfileAnalytics } = require('../schemas/profileAnalyticsSchema');
 const { analyticsRequest } = require('../ai/profileAnalyticsPrompt');
+const { groundProfileAnalytics } = require('./profileAnalyticsGrounding');
 
-const EXTRACTION_VERSION = 1;
+const EXTRACTION_VERSION = 2;
 // Deterministic facts that remain available without an AI adapter.
 function baselineAnalytics(profile) {
   const content = emptyProfileAnalytics();
@@ -60,6 +61,7 @@ function createProfileAnalyticsService(supabase, modelClient) {
           }
         }
         if (!validateProfileAnalytics(content, profile).valid) throw new ServiceError('Extracted analytics did not pass validation. Please retry.', 502);
+        groundProfileAnalytics(content, profile);
         const { data, error: writeError } = await supabase.rpc('store_derived_candidate_analytics', {
           p_profile_id: row.id, p_profile_revision: row.revision, p_extraction_version: EXTRACTION_VERSION,
           p_extraction_method: method, p_content: content,
