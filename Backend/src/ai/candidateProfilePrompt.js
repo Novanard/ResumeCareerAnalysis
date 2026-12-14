@@ -124,6 +124,15 @@ as projects.
 Do not classify an unlabeled project as academic, personal,
 freelance, commercial, or professional without explicit support.
 
+When a fragment describes an activity but does not establish
+whether it was work, a project, or volunteering, preserve its
+wording in additionalSections under its source heading or a
+neutral "Activities" heading. Do not create an employment entry.
+For example, "stuff i did\nhelped fix the website" belongs in
+additionalSections as an item containing "helped fix the website".
+Even a brief activity is potentially relevant. A parsing warning
+can describe uncertainty but cannot substitute for the activity item.
+
 If a project appears under an employment entry, preserve
 that relationship only when the resume clearly establishes it.
 
@@ -193,7 +202,7 @@ Normalize supported dates using:
 Examples:
 - "March 2023" -> "2023-03"
 - "03/2023" -> "2023-03" when the interpretation is clear.
-- "2021" -> "2021"
+- "Graduated in 2021" -> endDate "2021", current false.
 - "2021–2023" -> start 2021, end 2023,
   when corresponding schema fields exist.
 
@@ -207,6 +216,12 @@ Preserve ongoing status when the schema provides a suitable
 field and the resume explicitly indicates "Present",
 "Current", or an equivalent expression.
 
+For a completed work or education period with an explicit end
+date, set current to false. A projected end date does not establish
+completion. For example, "Software Developer, Example Studio, 2018 - 2020"
+describes a finished employment period and maps to startDate "2018",
+endDate "2020", and current false.
+
 If the schema has no field for an ongoing status, use the
 schema-compatible representation and record any material
 loss of meaning in rawMetadata.warnings.
@@ -216,6 +231,21 @@ ongoing position.
 
 For ambiguous or incomplete dates, extract only the
 unambiguously supported components.
+
+Distinguish a known date value from a known date role. For example,
+"B.Sc. Information Systems, Example City College, 2021" establishes
+an associated year only. Keep education startDate, endDate, and current
+null, preserve the year in the education description, and record a
+warning that the meaning of the year is unclear. A labeled graduation
+year or an explicit attendance range can populate the relevant fields.
+
+Project dates have no dedicated v1 fields. Preserve each explicitly
+stated project start, end, range, or ongoing label in that project's
+description, even if it appears only in the project heading. For example,
+"Dispatch API | Feb 2024 - Oct 2024" becomes a project named "Dispatch API"
+whose description includes "Project dates: 2024-02 to 2024-10." alongside
+the documented description. Keep milestone, benchmark, and release dates
+distinct from the project period. Never use them to fill a missing boundary.
 
 If a date cannot be reliably normalized, use null and
 record a concise warning when the ambiguity is material.
@@ -420,6 +450,8 @@ Before returning the JSON, internally verify:
 8. Duplicates were removed without losing distinct facts.
 9. Material ambiguities are reflected in warnings.
 10. The JSON conforms exactly to candidateProfileSchema.
+11. Explicit project periods are present in project descriptions,
+    and ambiguous activities have their own additionalSections items.
 
 Resolve any inconsistency by prioritizing factual accuracy,
 source fidelity, and schema validity over completeness.
