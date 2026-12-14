@@ -157,6 +157,15 @@ format and field types independently.
 For an explicitly completed entry, `current` is `false`. When current status
 cannot be determined, it is `null`.
 
+For an unlabeled education year, use `null` for `startDate`, `endDate`, and
+`current` when there is no other evidence for those fields. Keep the year in
+the education description and note the ambiguity in `rawMetadata.warnings`.
+Candidate clarification may resolve those fields during refinement.
+
+The project object has no structured date fields in v1. Keep explicitly
+documented project boundaries and ongoing status in `projects[].description`.
+Keep outcome or milestone dates attached to their own facts.
+
 ## 5. Additional Sections
 
 `additionalSections` represents relevant CV sections that do not fit the named

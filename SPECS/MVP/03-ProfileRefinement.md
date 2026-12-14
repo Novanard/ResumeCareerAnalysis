@@ -37,6 +37,9 @@ candidate declines AI polishing, allow review and saving of the factual draft.
 - Ask about meaningful ambiguities or missing details: personal contribution,
   project purpose, responsibilities, technologies used, or unclear dates.
 - Prioritize parsing warnings and information that improves existing sections.
+- Ask neutrally about an unlabeled activity or education year. Keep documented
+  context, such as volunteering or ongoing employment, when writing questions.
+  Revisit an established fact only when another fact conflicts with it.
 - Do not ask for every empty field or invent experience for absent sections.
 - Avoid repeating answered or skipped questions unless the candidate reopens
   them or new conflicting information requires clarification.
@@ -54,6 +57,8 @@ revenue improvements, leadership, or performance metrics as established facts.
 - Improve clarity, grammar, organization, and descriptions without changing facts.
 - Incorporate explicitly supplied candidate facts, including facts absent from
   the original resume. Preserve manual corrections and deletions.
+- Preserve explicit project dates in the project description and keep the meaning
+  of unlabeled education years unresolved unless the candidate clarifies it.
 - Propose a headline or professional summary when useful, grounded in available
   facts. The parser's extract-only summary rule does not apply to this stage.
 - Do not fabricate skills, qualifications, achievements, dates, metrics, or roles.
@@ -129,3 +134,9 @@ as answer corrections, failures, stale responses, and preservation of manual
 deletions. A successful live response verifies integration and schema validation;
 factual quality and question relevance still require review against the synthetic
 source and candidate answers. Browser interaction requires separate verification.
+
+On 2026-12-14, live DeepSeek questions for the three synthetic fixtures asked
+about the sparse activity's context and the DOCX education year's meaning, and
+treated the detailed PDF's volunteer role as volunteering. The resulting
+proposals preserved the tested date and activity boundaries after skipping the
+questions. This was a sample-based model check using in-memory draft storage.

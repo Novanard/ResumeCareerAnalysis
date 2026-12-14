@@ -141,6 +141,13 @@ collections uses the contract's minimal `additionalSections` collection.
 Different candidates may populate different collections, but every collection
 key is returned and missing collections use an empty array.
 
+Keep explicitly stated project dates in the project description under v1.
+Preserve an unlabeled education year in the education description and record
+the ambiguity in parsing warnings. Leave its start date, end date, and current
+status unknown until the source or the candidate clarifies them. Preserve
+informal or ambiguous activities in an additional section when the resume
+does not establish an employment or project context.
+
 ---
 
 ## 8. Database Behavior
@@ -349,3 +356,11 @@ route, Supabase, final save, or analytics extraction.
 These runs distinguish valid JSON from factual fidelity. In particular, check
 unsupported date assignments, preservation of explicit dates, and the context
 of unlabeled activities when reviewing model output.
+
+On 2026-12-14, the updated parsing and polishing instructions passed a live
+DeepSeek recheck of the same three fixtures. The detailed PDF retained the
+Dispatch API period and benchmark. The DOCX retained 2021 in its education
+description with an ambiguity warning and null date/status fields. The sparse
+PDF retained the website activity outside employment. The recheck exercised
+extraction and model services with in-memory draft state. It required no
+migration and did not rerun the browser or database workflow.

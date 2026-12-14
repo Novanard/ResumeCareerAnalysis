@@ -62,6 +62,8 @@ against the stored resume during the current upload session.
 - Resume text is extracted.
 - AI identifies relevant sections dynamically.
 - The system must not assume every resume has identical sections.
+- Keep documented project dates in v1 descriptions. Preserve ambiguous dates
+  and activities without assigning unsupported meanings or employment context.
 
 Examples may include:
 - Education
@@ -74,6 +76,8 @@ Examples may include:
 - Awards
 ### Follow-up Questions and Profile Polishing
 - Questions address meaningful gaps, unclear facts, and missing project or work details.
+- Follow-up questions use neutral wording for ambiguous facts. Polishing preserves
+  explicit dates and leaves unresolved facts open for candidate clarification.
 - Candidates can answer, correct previous answers, skip, and finish questioning.
 - AI improves wording using resume facts and candidate-provided information.
 - AI must not invent achievements, metrics, skills, qualifications, or employment facts.
