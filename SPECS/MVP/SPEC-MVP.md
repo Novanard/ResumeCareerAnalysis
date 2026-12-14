@@ -125,8 +125,9 @@ Examples may include:
   There is no additional analytics editing, collection, or approval step.
   New saved revisions regenerate analytics. Seven candidate chart types are
   connected to derived data; three company-context renderers await authorized
-  company job/pipeline data. Migration 001 was applied per the user; the additive
-  automatic-cache migration 002 is prepared but not yet applied by the agent.
+  company job/pipeline data. Extraction version 2 checks selected timing and
+  evidence claims against their saved source and regenerates older cache entries
+  on access. Migration 002 was verified in the audit Supabase environment.
 
 ## 5. Out of Scope for MVP
 The MVP will NOT include:

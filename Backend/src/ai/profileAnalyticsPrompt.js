@@ -15,11 +15,19 @@ Do not infer dates, leadership, ownership, intensity, depth, outcomes, baselines
 measurements, collaborations, decisions or evidence from job titles or keywords.
 Never assign depth merely because a technology is listed or used for a long time.
 Only extract a depth label if the profile explicitly states it and quote its basis.
-Do not copy employment/project dates into skill usage unless the profile explicitly
-states that the skill was used during those dates. Retain year-only date precision.
+For skill timing, find explicit wording such as "Used React from February 2024 to June 2024".
+A project period next to a technology list or an undated usage description does not
+establish when the individual skill was used. Retain year-only date precision.
 Create a project entity with null dates when linked facts exist but dates are unknown.
-A project URL can be an artifact but is not proof of an outcome. Evidence snippets must
-be verbatim supplied text explicitly associated with the referenced artifact.
+An outcome timeframe must be explicitly attached to that outcome in the saved
+project description. Do not copy the project period into an outcome. For timed
+outcomes, quote the claim verbatim in the outcome description and use the source
+wording for the timeframe.
+For evidence, quote the claim verbatim in the outcome or decision description.
+Use an evidence snippet that quotes the claim and its explicit inline artifact
+reference together, for example "Latency fell from 100 ms to 50 ms; evidence: https://example.com/benchmark".
+A project URL may appear as its own artifact. A generic project URL or a separate
+list of links does not establish evidence for a particular outcome or decision.
 Use only supplied HTTP(S) artifact URLs. Never claim independent verification.
 For numeric outcomes, preserve the supplied unit and actual before/after numbers;
 do not invent a baseline from a percentage or compare unrelated metrics.

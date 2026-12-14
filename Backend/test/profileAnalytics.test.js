@@ -4,7 +4,7 @@ const express = require('express');
 const request = require('supertest');
 const { emptyProfileAnalytics } = require('../src/schemas/profileAnalyticsSchema');
 const { validateProfileAnalytics } = require('../src/validation/profileAnalyticsValidator');
-const { createProfileAnalyticsService, baselineAnalytics } = require('../src/services/profileAnalyticsService');
+const { createProfileAnalyticsService, baselineAnalytics, EXTRACTION_VERSION } = require('../src/services/profileAnalyticsService');
 const { registerProfileAnalytics } = require('../src/routes/profileAnalytics');
 const { createAuthenticateUser } = require('../src/middleware/authenticateUser');
 const { validCandidateProfile } = require('../testSupport/validCandidateProfile');
@@ -65,21 +65,54 @@ test('automatic extraction reads only current saved facts and stores a read-only
   assert.equal(service.approve, undefined); assert.equal(service.edit, undefined);
 });
 
-test('matching derived cache is reused without AI; old manually approved content is not reused', async () => {
+test('matching derived cache is reused; prior versions and manual content regenerate', async () => {
   const { content } = fixture(); let calls = 0;
-  for (const automatic of [true, false]) {
-    const db = database({ cached: { content, profile_revision: 4, approved_at: 'date', extraction_version: automatic ? 1 : null, extraction_method: 'model', generated_at: 'old' } });
+  for (const version of [EXTRACTION_VERSION, EXTRACTION_VERSION - 1, null]) {
+    const db = database({ cached: { content, profile_revision: 4, approved_at: 'date', extraction_version: version, extraction_method: 'model', generated_at: 'old' } });
     await createProfileAnalyticsService(db.client, { generateCandidateProfile: async () => { calls++; return content; } }).read('owner');
-    assert.equal(db.calls.some(([name]) => name === 'store_derived_candidate_analytics'), !automatic);
+    assert.equal(db.calls.some(([name]) => name === 'store_derived_candidate_analytics'), version !== EXTRACTION_VERSION);
   }
-  assert.equal(calls, 1);
+  assert.equal(calls, 2);
 });
 
 test('saved profile revisions invalidate derived cache without any second approval', async () => {
   const { content } = fixture();
-  const db = database({ cached: { content, profile_revision: 3, extraction_version: 1, extraction_method: 'model' } });
+  const db = database({ cached: { content, profile_revision: 3, extraction_version: EXTRACTION_VERSION, extraction_method: 'model' } });
   await createProfileAnalyticsService(db.client, { generateCandidateProfile: async () => content }).read('owner');
   assert.ok(db.calls.some(([name]) => name === 'store_derived_candidate_analytics'));
+});
+
+test('model extraction keeps supported facts and drops unsupported timing and evidence before caching', async () => {
+  const benchmark = 'Latency fell from 100ms to 50ms';
+  const url = 'https://example.com/report';
+  const range = { startDate: '2024-02', endDate: '2024-06', current: false };
+  for (const supported of [false, true]) {
+    const db = database();
+    const description = supported
+      ? `Used React from February 2024 to June 2024. ${benchmark} during June 2024; evidence: ${url}`
+      : `Built the React dashboard from February 2024 to June 2024. ${benchmark}. ${url}`;
+    db.row.profile_data.projects[0].description = description;
+    const claim = supported ? `${benchmark} during June 2024` : benchmark;
+    Object.assign(db.content.projects[0], range);
+    Object.assign(db.content.skillUsages[0], range);
+    const snippet = supported ? `${claim}; evidence: ${url}` : claim;
+    Object.assign(db.content.outcomes[0], { description: snippet, timeframe: supported ? 'June 2024' : '2024-02 to 2024-06' });
+    db.content.evidence[0].snippet = snippet;
+    const { analytics } = await createProfileAnalyticsService(db.client, {
+      generateCandidateProfile: async () => db.content,
+    }).read('owner');
+    const { projects, skillUsages, outcomes, evidence } = analytics.content;
+    assert.equal(projects[0].startDate, range.startDate);
+    assert.equal(skillUsages[0].startDate, supported ? range.startDate : null);
+    assert.equal(skillUsages[0].endDate, supported ? range.endDate : null);
+    assert.equal(skillUsages[0].current, supported ? false : null);
+    assert.equal(outcomes[0].timeframe, supported ? 'June 2024' : null);
+    assert.equal(outcomes[0].baseline, 100);
+    assert.equal(outcomes[0].result, 50);
+    assert.equal(evidence.length, supported ? 1 : 0);
+    const [, write] = db.calls.find(([name]) => name === 'store_derived_candidate_analytics');
+    assert.deepEqual(write.p_content, analytics.content);
+  }
 });
 
 test('baseline extraction retains unknown dates/depth and links only explicit technologies', async () => {

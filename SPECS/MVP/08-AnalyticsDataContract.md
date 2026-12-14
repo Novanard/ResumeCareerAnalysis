@@ -69,6 +69,24 @@ and recovery after an interrupted process. An exact current cache is reused.
 Configured AI receives only the current saved profile and the extraction schema.
 All profile text is untrusted data, not executable instructions. Output must pass
 schema and relationship validation before caching. Provider timeout is 60 seconds.
+The service also checks selected facts against the precise saved entry before
+caching. Unsupported skill timing and outcome timeframes become null, and
+unsupported evidence edges are omitted. The remaining facts stay available.
+
+- Skill timing requires a supported direct usage statement, such as
+  “Used React from February 2024 to June 2024,” in each referenced context.
+  A generic project or role period does not establish the skill's dates.
+- Outcome timing requires a verbatim outcome statement with an explicit
+  timeframe in the same statement or immediately following the claim.
+- Evidence requires an exact project excerpt that attaches the artifact URL to
+  the specific verbatim claim, such as “Latency fell from 100 ms to 50 ms;
+  evidence: https://example.com/benchmark”. The artifact can still appear
+  without an evidence edge when the link is generic.
+
+These conservative checks can omit explicit facts phrased in ways they cannot
+match. The extraction version is 2 so the reader regenerates older caches on
+access using the existing cache RPC and analytics schema.
+
 If AI is unconfigured, deterministic extraction provides explicit project/technology
 links and supplied project URLs without inventing dates, depth, outcomes, or teams.
 A baseline cache is regenerated if a model becomes available.
@@ -147,11 +165,17 @@ cache reuse, invalidation, single-flight requests, failure cooldown, post-save
 trigger, absent mutation endpoints, public projections, access/revision rechecks,
 populated charts, and owner/shared read-only interfaces.
 
-The user reported applying migration 001. Migration 002 is newly prepared and
-has not been applied by the agent. Live Supabase/AI extraction, RPC execution,
-concurrent database writes, RLS privileges, cascading deletion, and transaction
-rollback remain integration checks. Automated tests use mocked providers/storage;
-they do not prove those database or factual-extraction guarantees.
+The user reported applying migration 001. The 2026-12-14
+[MVP audit](MVP-Verification-Report.md) verified migration 002 cache columns and
+derived-cache writes against the configured Supabase environment after it
+recovered from HTTP 526. Concurrent database writes across instances, direct
+privilege checks, cascading deletion, and forced rollback remain open.
 
-On 2026-12-06, a read-only check of the configured Supabase endpoint returned
-HTTP 526. Migration 002 status and the live database checks remain unverified.
+The extraction version 2 check passed all 102 backend tests, including a case
+that keeps explicit timing and artifact evidence and drops unsupported phrases
+before caching. A live DeepSeek recheck kept the benchmark values while omitting
+unsupported timing and evidence. A live Supabase smoke check with a temporary
+synthetic account exercised owner cache persistence and reuse, unchanged
+analytics during private editing, shared regeneration after approval, and
+revocation. Cleanup passed. No new migration was needed. This batch did not
+rerun browser or deployed-host checks.

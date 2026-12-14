@@ -64,9 +64,10 @@ assessments; and company pipeline stages and membership.
 
 [08 - Analytics Data Contract](./08-AnalyticsDataContract.md) defines automatic
 extraction from the current saved profile and a revision-bound derived cache.
-Migration 001 was applied per the user; migration 002 adds automatic-cache
-metadata and retires analytics draft/approval writes. The latter is not yet
-applied by the agent. Owner/shared UI and candidate chart integration are local.
+Migration 001 was applied per the user. Migration 002 adds automatic-cache
+metadata and retires analytics draft/approval writes. The MVP audit verified
+cache reads and writes in the configured Supabase environment. Owner/shared UI
+and candidate chart integration have been verified locally.
 
 All candidate facts come through main-profile review and saving in specs 03/04.
 Analytics cannot be edited or separately approved. Correct the main profile to
@@ -80,6 +81,9 @@ Public candidate analytics use only the current saved public projection under
 refinement answers, raw metadata, and unshared artifacts remain private. Public
 evidence drill-down cannot bypass that boundary. Revoked sharing and changes to
 the saved profile invalidate corresponding analytics and cached evidence.
+Skill timing and outcome timeframes appear only when the saved wording supports
+the cited fact under spec 08. A project link may appear as an artifact while the
+evidence graph omits edges without explicit support for the linked claim.
 
 Derived results must identify their input revision, calculation method, and
 relevant as-of date or rubric version. Union overlapping intervals when
