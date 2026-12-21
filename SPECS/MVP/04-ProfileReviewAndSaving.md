@@ -53,9 +53,11 @@ Existing stored profiles must not automatically be treated as approved or made
 public when this workflow is introduced; owners must review and save them.
 
 Acknowledged draft updates survive refresh and login. Clearly distinguish a
-persisted private draft from a saved final profile. Warn before leaving with
-unacknowledged local changes; do not show a successful save until the backend
-acknowledges it.
+persisted private draft from a saved final profile. Warn before leaving
+`/profile` with unacknowledged local edits or answers, including browser
+Back/Forward, workspace navigation, sign-out and document unload. Cancelling
+navigation keeps the local changes. Show a successful save only after the
+backend acknowledges it.
 
 ## 4. Final Save and Later Edits
 

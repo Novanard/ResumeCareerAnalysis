@@ -55,6 +55,30 @@ against the stored resume during the current upload session.
 ### Authentication
 - Candidate can register and log in.
 - Candidate profiles belong to authenticated users.
+
+### Frontend navigation
+
+| URL | Access and behavior |
+| --- | --- |
+| `/` | Wait for Supabase to process the sign-in callback, then redirect to `/upload`. Keep `/?page=profile` as a redirect to `/profile`. |
+| `/login` | Offer Google and email magic-link sign-in. A signed-in visitor continues to their requested workspace page or defaults to `/upload`. |
+| `/upload` | Verified candidate only. Successful parsing opens `/profile` if the candidate is still on the upload page. |
+| `/profile` | Verified candidate only. Load the visitor's own private workspace, including review and saved-profile controls. |
+| `/shared/:token` | Public read-only visitor view under spec 05. Missing or malformed share paths show the same unavailable view as revoked links. |
+| Other paths | Public 404 page with a link home. |
+
+React Router manages browser history. Redirects replace history entries. Direct
+access, refresh, Back and Forward must enforce the same access checks. Prompt
+before discarding unsaved edits or answers during workspace navigation or sign-out.
+
+Signed-out visitors requesting protected pages go to `/login`. Both sign-in
+methods return only to a known same-origin destination (the root for upload or
+`/profile` for the profile). Do not carry share tokens into sign-in. Wait for
+Supabase session restoration and verify the current bearer token through
+`GET /api/auth/me` before mounting candidate pages. Show verification progress
+and offer retry or sign-out on failure. A changed token requires verification
+again. Sign-out removes access to the workspace. Public routes bypass this gate.
+
 ### Resume Upload
 - Candidate can upload a supported resume file.
 - Original resume is stored securely.
@@ -147,9 +171,13 @@ The application must be deployed to cloud infrastructure.
 
 The final system must be accessible through a public URL and must not depend on localhost or the developer's computer being active.
 
+Serve the SPA entry document on direct and refreshed frontend routes, including
+nested paths. Preserve static asset and API handling and spec 05's privacy
+requirements. Configure both sign-in return URLs in Supabase.
+
 ## 7. Initial Technical Direction
 Frontend:
-- React + TypeScript
+- React + TypeScript with React Router (`react-router-dom`)
 
 Backend:
 - Node.js + Express
@@ -253,3 +281,10 @@ verification and broader concurrency/security verification remain outstanding.
 Specs 05 and 06 record sharing and recruiter Q&A verification. Recruiter questions
 are independent and the transcript stays in browser memory. The initial
 Conversation and Message database entities are deferred.
+
+React Router navigation is implemented locally. On 2026-12-21, Chromium checks
+with mocked services covered redirects, history, verification failure and retry,
+sign-out, token changes, upload completion, unsaved answers, and shared links.
+Direct visits and refreshes also passed against the built SPA on Vite preview.
+No migration is required for routing. Live Google and email callbacks, the
+Supabase redirect allowlist and production hosting checks remain pending.

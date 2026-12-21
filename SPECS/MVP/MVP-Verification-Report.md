@@ -58,7 +58,12 @@ The principal candidate-to-recruiter flow passed through local Chromium, Express
 - **Contradiction.** **My profile** correctly navigates a signed-out visitor to `/?page=profile`, but the browser’s magic-link request sent only the frontend origin as its return destination. The Google flow uses the same origin-only redirect in code. The root frontend route defaults to **Upload resume**, so the profile destination is lost across sign-in. The audit observed the outgoing magic-link request and reviewed the route default. It did not send a real email.
 - **Open.** Production deep-link rewrites, frontend cache headers, proxy trust, and access-log token redaction require a deployed frontend/API. Cross-account management and direct database privilege checks remain outstanding. Temporary-account cleanup succeeded, but the scripts did not retain a deliberately active link to verify its status after deleting the account.
 
-[Specification](05-ProfileSharing.md#3-visitor-flow) · [Login redirects](../../Client/src/pages/LoginPage.tsx) · [Workspace routing](../../Client/src/App.tsx)
+[Specification](05-ProfileSharing.md#3-visitor-flow) · [Login redirects](../../Client/src/pages/LoginPage.tsx) · [Workspace routing](../../Client/src/router.tsx)
+
+**Routing follow-up, 2026-12-21.** The original audit above describes revision
+`8caf92c`. The client now preserves **My profile** through sign-in. Chromium
+verified both outgoing redirect URLs and simulated Supabase callbacks with
+mocked services. The live provider and deployed-host checks remain open.
 
 ## 06 – Recruiter Questions and Answers
 

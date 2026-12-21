@@ -260,8 +260,10 @@ The upload interface should provide:
 * successful completion state
 
 While the upload/parsing request is pending, show a processing message explaining
-that the draft will open when ready. Automatically navigate only after confirmed
-parsing success. Upload failures and incomplete parsing remain on the upload
+that the draft will open when ready. Automatically navigate from `/upload`
+to `/profile` only after confirmed parsing success. If the candidate already
+left the upload page, a late response must respect their new location.
+Upload failures and incomplete parsing remain on the upload
 page with an explanation; do not navigate to a previous draft as if it were the
 newly generated result. The existing **View private draft** header action remains
 available for returning to previously persisted work. Automatic opening neither

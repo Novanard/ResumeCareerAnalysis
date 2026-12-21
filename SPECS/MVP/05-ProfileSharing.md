@@ -49,10 +49,13 @@ eligible until explicitly approved and saved.
   failure as a revoked link.
 - Provide no controls that edit or approve the displayed candidate, access their
   private drafts, or download their resume.
-- The header includes **My profile** linking to `/?page=profile`, **Upload
-  resume** linking to `/`, and a brand link to `/`. These leave the shared view
+- The header includes **My profile** linking to `/profile`, **Upload
+  resume** linking to `/upload`, and a brand link to `/`. Older
+  `/?page=profile` links redirect to `/profile`. These leave the shared view
   for the visitor's own workspace through the normal authentication gate;
-  signed-out visitors must log in. The profile destination opens the visitor's
+  signed-out visitors must log in. Google and magic-link sign-in retain the
+  requested workspace destination without forwarding the shared token.
+  The profile destination opens the visitor's
   own draft/saved profile, never the profile identified by the share token.
   If no private draft exists, the profile page offers a return to upload.
   Navigation remains available while loading or when a share is unavailable.
@@ -60,7 +63,8 @@ eligible until explicitly approved and saved.
 - Direct navigation and browser refresh must work on the deployed frontend;
   hosting must serve the application entry point for this route.
 
-The shared route is resolved before the candidate login gate in `App.tsx`.
+The shared route sits outside the candidate session and verification routes.
+Changing tokens clears the previous profile, analytics and Q&A transcript.
 An existing candidate login does not grant editing controls in the visitor view.
 
 ## 4. Shared Content Contract
@@ -216,9 +220,15 @@ re-enabling with a fresh token. It requires applying migration
 The user reported all live `--sharing` checks passing after applying the migration.
 This report does not establish browser or deployment coverage.
 
-Pending: browser checks;
-targeted cross-user/database privilege and deletion checks; deployed frontend
-rewrites, cache headers, proxy trust, and access-log redaction verification.
+Local Chromium routing checks on 2026-12-21 covered anonymous and signed-in
+visits, refresh, malformed and revoked links, retry, and navigation to the
+visitor's workspace. Mocked Google and magic-link requests and callbacks
+verified the `/profile` return path. The production build served shared links
+directly and on refresh under Vite preview without loading the Supabase bundle.
+
+Pending checks include live sign-in redirects, targeted cross-user/database
+privilege and deletion checks, deployed frontend rewrites, cache headers,
+proxy trust, and access-log redaction.
 The rate limiter is in-memory per process; multiple backend instances require
 a shared limiter. These are verification/deployment boundaries, not claims of
 completed acceptance criteria.

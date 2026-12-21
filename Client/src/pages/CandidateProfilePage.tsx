@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { useBlocker, useNavigate, useOutletContext } from 'react-router-dom'
+import { signOut } from '../lib/supabase'
 import ProfileSections from '../components/candidate/ProfileSections'
 import ProfileReview from '../components/candidate/ProfileReview'
 import ProfileFollowupQuestions from '../components/candidate/ProfileFollowupQuestions'
@@ -7,19 +9,26 @@ import OwnProfileAnalytics from '../components/candidate/OwnProfileAnalytics'
 import { getCandidateProfileDraft, type ProfileDraft } from '../services/api'
 import '../styles/candidate-profile.css'
 
-interface CandidateProfilePageProps {
-  accessToken: string
-  onBackToUpload: () => void
-  onSignOut: () => void
+function confirmDiscard() {
+  return window.confirm('You have unsaved changes. Leave and discard them?')
 }
 
-function CandidateProfilePage({ accessToken, onBackToUpload, onSignOut }: CandidateProfilePageProps) {
+function CandidateProfilePage() {
+  const accessToken = useOutletContext<string>()
+  const navigate = useNavigate()
   const [draft, setDraft] = useState<ProfileDraft | null>(null)
   const profile = draft?.content
   const [error, setError] = useState('')
   const [dirty, setDirty] = useState(false)
-  function leave(action: () => void) {
-    if (!dirty || window.confirm('You have unsaved changes. Leave and discard them?')) action()
+  const blocker = useBlocker(dirty)
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return
+    if (confirmDiscard()) blocker.proceed()
+    else blocker.reset()
+  }, [blocker])
+
+  function handleSignOut() {
+    if (!dirty || confirmDiscard()) void signOut()
   }
 
   useEffect(() => {
@@ -39,7 +48,7 @@ function CandidateProfilePage({ accessToken, onBackToUpload, onSignOut }: Candid
       <main className="connection-error" role={error ? 'alert' : 'status'}>
         <h1>{error ? 'Unable to show profile' : 'Loading private draft...'}</h1>
         {error && <p>{error}</p>}
-        {error && <button className="primary-button" type="button" onClick={() => leave(onBackToUpload)}>Back to upload</button>}
+        {error && <button className="primary-button" type="button" onClick={() => navigate('/upload')}>Back to upload</button>}
       </main>
     )
   }
@@ -52,8 +61,8 @@ function CandidateProfilePage({ accessToken, onBackToUpload, onSignOut }: Candid
       <header className="site-header">
         <span className="brand">Career Profile</span>
         <div className="header-actions">
-          <button className="header-link" type="button" onClick={() => leave(onBackToUpload)}>Upload resume</button>
-          <button className="header-link" type="button" onClick={() => leave(onSignOut)}>Sign out</button>
+          <button className="header-link" type="button" onClick={() => navigate('/upload')}>Upload resume</button>
+          <button className="header-link" type="button" onClick={handleSignOut}>Sign out</button>
         </div>
       </header>
 

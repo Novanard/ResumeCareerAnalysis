@@ -1,7 +1,8 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-// https://vite.dev/config/
 export default defineConfig({
+  // Serve index.html for direct browser routes in development and build preview.
+  appType: 'spa',
   plugins: [react()],
 })
