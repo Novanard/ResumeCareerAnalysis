@@ -29,6 +29,8 @@ h2 { margin-bottom: 22px; color: #0f172a; font-size: 1.2rem; }
 }
 
 .header-actions { display: flex; align-items: center; gap: 20px; }
+.primary-button { padding: 11px 16px; border: 0; border-radius: 8px; color: #fff; background: #2563eb; font-weight: 700; cursor: pointer; }
+.primary-button:disabled { cursor: not-allowed; opacity: .5; }
 .app-loading { padding: 40px; color: #64748b; text-align: center; }
 .connection-error { width: min(520px, calc(100% - 40px)); margin: 120px auto; padding: 28px; border: 1px solid #fecaca; border-radius: 14px; background: #fff; box-sizing: border-box; }
 .connection-error h1 { font-size: 1.7rem; }

@@ -1,12 +1,8 @@
-import { useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useNavigate, useOutletContext } from 'react-router-dom'
+import { signOut } from '../lib/supabase'
 import { ResumeUploadError, retryResumeParsing, uploadResume } from '../services/api'
 import '../styles/resume-upload.css'
-
-interface ResumeUploadPageProps {
-  accessToken: string
-  onViewProfile: () => void
-  onSignOut: () => void
-}
 
 type FileStatus =
   | { type: 'idle'; message: string }
@@ -17,11 +13,14 @@ type FileStatus =
 const acceptedExtensions = ['pdf', 'docx']
 const maximumFileSize = 5 * 1024 * 1024
 
-function ResumeUploadPage({
-  accessToken,
-  onViewProfile,
-  onSignOut,
-}: ResumeUploadPageProps) {
+function ResumeUploadPage() {
+  const accessToken = useOutletContext<string>()
+  const navigate = useNavigate()
+  const active = useRef(false)
+  useEffect(() => {
+    active.current = true
+    return () => { active.current = false }
+  }, [])
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [retryResumeId, setRetryResumeId] = useState<string | null>(null)
   const [status, setStatus] = useState<FileStatus>({
@@ -69,7 +68,8 @@ function ResumeUploadPage({
         ? await retryResumeParsing(retryResumeId, accessToken)
         : await uploadResume(selectedFile, accessToken)
       if (resume.processing_status === 'parsed') {
-        onViewProfile()
+        // Parsing may finish after the candidate has left the upload page.
+        if (active.current) navigate('/profile')
         return
       }
       setRetryResumeId(resume.id)
@@ -88,10 +88,10 @@ function ResumeUploadPage({
       <header className="site-header">
         <span className="brand">Career Profile</span>
         <div className="header-actions">
-          <button className="header-link" type="button" onClick={onViewProfile}>
+          <button className="header-link" type="button" onClick={() => navigate('/profile')}>
             View private draft
           </button>
-          <button className="header-link" type="button" onClick={onSignOut}>
+          <button className="header-link" type="button" onClick={signOut}>
             Sign out
           </button>
         </div>

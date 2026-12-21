@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { analytics, profile } from './fixtures/analytics'
+import { signIn } from './fixtures/session'
 
 const token = 'a'.repeat(43)
 async function shared(page: Page) {
@@ -34,9 +35,8 @@ test('company views explain missing context and candidate analytics cannot be mo
   await expect(page.locator('.profile-analytics input, .profile-analytics textarea, .profile-analytics select')).toHaveCount(0)
 })
 
-test('owner automatically sees read-only analytics without editor or additional approval', async ({ page }) => {
-  const access = ['eyJhbGciOiJub25lIn0', Buffer.from(JSON.stringify({ sub: 'owner', exp: Math.floor(Date.now() / 1000) + 3600 })).toString('base64url'), 'test'].join('.')
-  await page.addInitScript(({ access }) => localStorage.setItem('sb-analytics-test-auth-token', JSON.stringify({ access_token: access, refresh_token: 'test-refresh', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, token_type: 'bearer', user: { id: 'owner', aud: 'authenticated', role: 'authenticated', email: 'owner@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01' } })), { access })
+test('owner automatically sees read-only analytics without editor or additional approval', async ({ page, context, baseURL }) => {
+  await signIn(context, baseURL!)
   const analyticsMethods: string[] = []
   await page.route('**/api/**', async route => {
     const url = route.request().url()
@@ -50,6 +50,7 @@ test('owner automatically sees read-only analytics without editor or additional 
     return route.fulfill({ status: 404, json: { error: 'Unexpected request' } })
   })
   await page.goto('/?page=profile')
+  await expect(page).toHaveURL('/profile')
   await expect(page.getByRole('heading', { name: 'Profile analytics' })).toBeVisible()
   await expect(page.getByText('No separate analytics approval is needed.', { exact: false })).toBeVisible()
   await expect(page.getByRole('button', { name: /Approve.*analytics|Generate analytics|Save analytics/ })).toHaveCount(0)

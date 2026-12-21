@@ -4,7 +4,8 @@ import '../styles/login.css'
 
 type RequestState = 'idle' | 'loading' | 'sent' | 'error'
 
-function LoginPage() {
+function LoginPage({ returnPath }: { returnPath: '/' | '/profile' }) {
+  const redirectTo = new URL(returnPath, window.location.origin).href
   const [email, setEmail] = useState('')
   const [requestState, setRequestState] = useState<RequestState>('idle')
   const [message, setMessage] = useState('')
@@ -17,9 +18,7 @@ function LoginPage() {
 
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: {
-        redirectTo: window.location.origin,
-      },
+      options: { redirectTo },
     })
 
     if (error) {
@@ -37,7 +36,7 @@ function LoginPage() {
 
     const { error } = await supabase.auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: window.location.origin },
+      options: { emailRedirectTo: redirectTo },
     })
 
     if (error) {

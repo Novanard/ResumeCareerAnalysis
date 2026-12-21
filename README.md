@@ -12,7 +12,10 @@ Requirements: Node.js 24+, npm, and a Supabase project.
 4. In the Supabase SQL editor, run the files under `supabase/migrations` in
    filename order.
 5. Under **Authentication > URL Configuration**, set the site URL to
-   `http://localhost:5173` and add it as an allowed redirect URL.
+   `http://localhost:5173`. Allow both `http://localhost:5173/` and
+   `http://localhost:5173/profile` as redirect URLs. Use the corresponding
+   HTTPS URLs for a deployed frontend. The profile callback lets Google and
+   email magic links return candidates directly to their own workspace.
 6. Install and run both applications:
 
    ```powershell
@@ -35,6 +38,25 @@ under **Authentication > Providers**.
 
 The frontend runs at `http://localhost:5173` and the API at
 `http://localhost:3001` by default.
+
+## Frontend routing and hosting
+
+React Router defines the routes in [Client/src/router.tsx](Client/src/router.tsx).
+The root opens `/upload` by default. Old `/?page=profile` bookmarks open
+`/profile`. Both pages require sign-in at `/login` and successful backend
+session verification. Existing `/shared/:token` links open independently
+of candidate sign-in. Unknown paths display a 404 page.
+
+From `Client`, run `npm run build` and `npm run preview` to check the built SPA
+locally. Vite handles history fallback in development and preview. When hosting
+`Client/dist`, serve static files first and internally rewrite other frontend
+document requests to `/index.html` with HTTP 200, preserving the requested URL.
+Keep API requests on the backend and apply the shared-page privacy settings below.
+
+Verify direct visits and refreshes at `/login`, `/upload`, `/profile`, a shared
+link and an unknown nested path on the deployed host. Check both sign-in methods
+from **My profile** on a shared link. The repository has no provider-specific
+deployment configuration.
 
 ## Private parsed drafts
 
@@ -139,7 +161,7 @@ Set `SHARED_PROFILE_RATE_LIMIT` to the per-client requests/minute limit (default
 to multiple instances. When behind a proxy, set `TRUST_PROXY` to only its trusted
 IP addresses/CIDRs. Ensure backend/proxy/hosting access logs redact shared-route
 tokens and owner response URLs. Do not enable analytics on shared routes.
-Frontend hosting must rewrite `/shared/*` to `index.html`, send
+Frontend hosting must include `/shared/*` in the SPA fallback, send
 `Cache-Control: no-store` on those pages, and preserve the no-referrer and noindex
 directives. These hosting settings and browser interactions require deployment
 verification; this repository does not currently configure a hosting provider.

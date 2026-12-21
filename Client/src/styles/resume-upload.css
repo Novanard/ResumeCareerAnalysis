@@ -17,8 +17,6 @@
 .file-status-valid { color: #15803d !important; }
 .file-status-uploading { color: #1d4ed8 !important; }
 .file-status-success { color: #15803d !important; }
-.primary-button { padding: 11px 16px; border: 0; border-radius: 8px; color: #fff; background: #2563eb; font-weight: 700; cursor: pointer; }
-.primary-button:disabled { cursor: not-allowed; opacity: .5; }
 
 @media (max-width: 600px) {
   .upload-page { padding-top: 44px; }
