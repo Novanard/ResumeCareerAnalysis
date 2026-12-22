@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { createClient } = require('@supabase/supabase-js');
 const request = require('supertest');
-const { createApp } = require('../src/app');
+const { createApp } = require('../src/createApp');
 
 function syntheticPdf() {
   const text = 'Test Candidate. Software Developer at Example Company since January 2024. Built React interfaces. Skills: React, JavaScript.';

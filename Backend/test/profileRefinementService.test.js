@@ -97,7 +97,7 @@ test('empty answers and unknown questions are rejected', async () => {
 
 test('refinement routes require authentication and ignore spoofed ownership', async () => {
   const request = require('supertest');
-  const { createApp } = require('../src/app');
+  const { createApp } = require('../src/createApp');
   let received;
   const app = createApp({
     supabaseClient: { auth: { async getUser() { return { data: { user: { id: 'u1' } } }; } } },

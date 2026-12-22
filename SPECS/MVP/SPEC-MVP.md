@@ -175,6 +175,19 @@ Serve the SPA entry document on direct and refreshed frontend routes, including
 nested paths. Preserve static asset and API handling and spec 05's privacy
 requirements. Configure both sign-in return URLs in Supabase.
 
+The selected deployment uses separate Vercel projects for the Vite client
+and the Express API on Node.js 24. Supabase remains the database, private
+file store and authentication provider. Only the API has the service-role
+and DeepSeek secrets. Hosted browser requests use the exact frontend origin.
+The application upload limit remains 5 MB, subject to the smaller platform
+request limit documented in spec 01.
+
+Hosted sharing, Q&A and analytics generation require migration
+`202612220001_deployment_limits.sql`. It adds service-only request counters
+and expiring generation slots. No private profile data or raw share tokens
+are stored by the limiter. The owner approves only the main profile. The
+server schedules automatic read-only analytics after save with `waitUntil`.
+
 ## 7. Initial Technical Direction
 Frontend:
 - React + TypeScript with React Router (`react-router-dom`)
@@ -189,7 +202,7 @@ Flexible candidate-specific profile information:
 - PostgreSQL JSONB
 
 Deployment:
-- Cloud hosted frontend/backend/database
+- Vercel frontend and API, Supabase database and storage
 ## 8. Initial Data Model
 ### User
 - id
@@ -272,7 +285,7 @@ saving are implemented. Sharing is implemented locally, with its database
 migration applied and live sharing checks reported passing by the user.
 Deployed-browser verification remains pending under spec 05. Recruiter Q&A is
 implemented locally, with live API smoke and synthetic model checks recorded in
-spec 06. Public deployment remains an MVP requirement awaiting verification.
+spec 06. The public deployment has partial verification as detailed below.
 The live API smoke check in
 `Backend/scripts/verify-live-workflow.js` passed against Supabase and AI on
 2026-11-11, including the actual database final-save function. Coverage and
@@ -286,5 +299,41 @@ React Router navigation is implemented locally. On 2026-12-21, Chromium checks
 with mocked services covered redirects, history, verification failure and retry,
 sign-out, token changes, upload completion, unsaved answers, and shared links.
 Direct visits and refreshes also passed against the built SPA on Vite preview.
-No migration is required for routing. Live Google and email callbacks, the
-Supabase redirect allowlist and production hosting checks remain pending.
+No migration is required for routing.
+
+### Production deployment on 2026-12-22
+
+The [client](https://resume-career-analysis.vercel.app) and
+[API](https://resume-career-api.vercel.app/api/health) are deployed via the
+Vercel CLI. GitHub auto-deployment is not connected. Local checks passed on
+Node 24 (108 backend tests and client build), plus lint and 29 Chromium
+tests with mocked APIs. The deployment limits SQL passed in isolated
+PostgreSQL (PGlite), including role access checks, budget expiry and slot reuse.
+
+Live checks passed for API health, CORS preflight, unauthenticated draft
+rejection, direct navigation and refresh in Chromium, SPA 404 handling and
+shared page privacy headers. A temporary synthetic account verified session
+recognition, missing private draft and owner sharing status. Cleanup passed.
+
+Migration `202612220001_deployment_limits.sql` was applied on its own after
+a dry run. The ten older migrations were absent from CLI history and were
+not replayed. Both new tables have RLS enabled and deny client reads. Only
+the service role among the three API roles can execute the three new RPCs.
+Four simultaneous requests on an isolated two-request budget allowed two
+and returned a retry delay for the other two. Invalid links now return 404.
+
+Supabase uses the Vercel frontend as its site URL. Both exact callbacks
+were added while retaining the existing localhost redirect pattern.
+In Chromium, generated single-use links returned to the upload and profile
+pages with successful API session verification. Google OAuth reached the
+provider handoff with the profile return URL. Actual mail delivery,
+completion with a Google account and hosting log redaction remain open.
+
+The production API workflow passed with a synthetic PDF and live DeepSeek.
+It covered parsing, follow-ups, skipping and answering, draft recovery,
+polishing, manual corrections, stale-write rejection, explicit save and
+automatic analytics for two approved revisions. An anonymous Chromium
+visitor saw the approved headline and timeline after refresh. Recruiter
+Q&A cited the saved revision. Private edits remained invisible until
+approval. Revocation and link rotation passed. The temporary accounts,
+associated database rows and test PDF were cleaned up.

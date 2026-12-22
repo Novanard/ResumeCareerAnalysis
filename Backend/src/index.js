@@ -1,8 +1,9 @@
 require("dotenv").config({ path: require("node:path").resolve(__dirname, "../.env") });
 
-const { createApp } = require("./app");
+const express = require("express");
+const { createApp } = require("./createApp");
 
-const app = createApp();
+const app = createApp({ app: express() });
 const port = process.env.PORT || 3001;
 
 if (require.main === module) {

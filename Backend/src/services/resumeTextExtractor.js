@@ -1,4 +1,9 @@
+// pdf-parse loads these dynamically. Static references keep both the native
+// DOM shims and the worker in the Vercel function bundle.
+require("@napi-rs/canvas");
+const { pathToFileURL } = require("node:url");
 const { PDFParse } = require("pdf-parse");
+PDFParse.setWorker(pathToFileURL(require.resolve("pdfjs-dist/legacy/build/pdf.worker.mjs")).href);
 const mammoth = require("mammoth");
 
 const PDF_MIME_TYPE = "application/pdf";

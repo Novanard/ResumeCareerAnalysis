@@ -174,13 +174,20 @@ is a valid HTTP 200 response, not an infrastructure error.
 
 ## 7. Limits, Rendering, and UI States
 
+The 2026-12-22 Vercel check returned a sourced technology answer for a
+synthetic profile at the approved revision. The same link rejected questions
+after revocation. This sample does not establish general answer accuracy.
+
 - Default Q&A budget: 10 requests per client IP per minute, 20 per share token
   per minute, and 100 globally per minute; all configurable. Enforce each budget
   before calling AI, without storing raw tokens in limiter keys or logs.
-- Limit simultaneous AI generations to 5 per backend process by default,
-  configurable; release capacity on success, failure, and timeout.
-- These budgets are process-local in the initial single-instance deployment.
-  Multiple instances require a shared limiter; trust proxy settings follow spec 05.
+- Limit simultaneous AI generations to 5 by default, configurable.
+  Release capacity on success, failure and timeout.
+- Local budgets are per process. Vercel uses atomic Supabase counters for
+  hashed IP, hashed token and global limits. A generation slot is shared across
+  workers and expires after 90 seconds if release fails. A budget outage
+  returns 503 before contacting AI. See spec 05 for IP handling and the
+  overall spec for migration and verification status.
 - Q&A budgets are separate from profile-read limits. Ensure middleware ordering
   does not accidentally consume a read budget for Q&A requests.
 - Use no-store/no-referrer/noindex policies from spec 05. Never place question

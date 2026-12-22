@@ -1,5 +1,8 @@
+// Keep this factory separate from the Express entry point detected by Vercel.
 const express = require("express");
 const cors = require("cors");
+const { waitUntil } = require("@vercel/functions");
+const { createDeploymentLimits } = require("./services/deploymentLimits");
 const { createAuthenticateUser } = require("./middleware/authenticateUser");
 const { handleResumeUpload } = require("./middleware/uploadResume");
 const {
@@ -23,6 +26,7 @@ const { createProfileDraftService } = require("./services/profileDraftService");
 const { createProfileRefinementService } = require("./services/profileRefinementService");
 
 function createApp({
+  app = express(),
   supabaseClient,
   resumeService,
   candidateProfileService,
@@ -33,6 +37,8 @@ function createApp({
   profileRefinementService,
   profileSharingService,
   profileAnalyticsService,
+  environment = process.env,
+  background = waitUntil,
 } = {}) {
   const supabase = supabaseClient || require("./supabase");
   const resumes = resumeService || createResumeService(supabase);
@@ -40,7 +46,7 @@ function createApp({
     candidateProfileService || createCandidateProfileService(supabase);
   const textExtractor = resumeTextExtractor || createResumeTextExtractor();
   const drafts = profileDraftService || createProfileDraftService(supabase);
-  const aiClient = modelClient || createDeepSeekClientFromEnv();
+  const aiClient = modelClient || createDeepSeekClientFromEnv(environment);
   const parser = createCandidateProfileParser(aiClient);
   const refinement = profileRefinementService || createProfileRefinementService({ supabase, modelClient: aiClient });
   const resumeParser = resumeParsingService || createResumeParsingService({
@@ -49,12 +55,20 @@ function createApp({
     parser,
   });
   const authenticateUser = createAuthenticateUser(supabase);
-  const analytics = profileAnalyticsService || require('./services/profileAnalyticsService').createProfileAnalyticsService(supabase, aiClient);
-  const app = express();
-
-  app.use(cors());
+  const hosted = environment.VERCEL === '1' || ['production', 'preview'].includes(environment.VERCEL_ENV);
+  const limits = createDeploymentLimits(hosted ? supabase : null);
+  const analytics = profileAnalyticsService || require('./services/profileAnalyticsService').createProfileAnalyticsService(supabase, aiClient, limits);
+  const origin = environment.FRONTEND_ORIGIN || (hosted ? '' : 'http://localhost:5173');
+  if (hosted && (!origin.startsWith('https://') || new URL(origin).origin !== origin)) {
+    throw new Error('Set FRONTEND_ORIGIN to the HTTPS frontend origin without a trailing slash');
+  }
+  app.use(cors({ origin: origin.replace(/\/$/, '') }));
+  app.use('/api', (_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
   require('./routes/profileSharing').registerProfileSharing(app, {
-    supabase, authenticateUser, service: profileSharingService, modelClient: aiClient, analyticsService: analytics,
+    supabase, authenticateUser, service: profileSharingService, modelClient: aiClient, analyticsService: analytics, environment, limits,
   });
   app.use(express.json());
   require('./routes/profileAnalytics').registerProfileAnalytics(app, { supabase, authenticateUser, service: analytics });
@@ -105,7 +119,7 @@ function createApp({
         if (method === 'save') {
           // Saving the main profile is the sole approval step. Cache extraction
           // runs independently so a provider failure cannot undo a successful save.
-          void analytics.read(req.user.id).catch(() => {});
+          background(Promise.resolve().then(() => analytics.read(req.user.id)).catch(() => {}));
         }
         return res.json({ draft });
       } catch (error) {

@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
 const { createProfileDraftService } = require('../src/services/profileDraftService');
-const { createApp } = require('../src/app');
+const { createApp } = require('../src/createApp');
 const { validCandidateProfile } = require('../testSupport/validCandidateProfile');
 
 test('invalid draft content is rejected before any database call', async () => {

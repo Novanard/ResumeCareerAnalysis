@@ -2,9 +2,9 @@
 
 ## 1. Purpose and Status
 
-Sharing is implemented locally. The user reported applying the sharing migration
-and passing live API checks. Production hosting and deployed-browser verification
-remain pending (see section 10).
+Sharing is deployed. The original sharing migration passed earlier live checks.
+The Vercel deployment also requires the shared limits migration. The overall
+spec records its status and the outstanding production checks (see section 10).
 
 Let a candidate explicitly share their approved, saved professional profile
 with a recruiter through a read-only URL. This follows
@@ -205,7 +205,7 @@ This milestone introduces no automatic public sharing and no public profile list
 
 Implemented: private sharing table and serialized enable/disable function;
 owner-only management endpoints; active-token public lookup with a nested
-allowlisted projection; per-process configurable rate limiting; sharing controls
+allowlisted projection; configurable read limits; sharing controls
 with disclosure and copy fallback; anonymous read-only frontend route.
 The frontend declares no-referrer/noindex policies and API responses use no-store.
 
@@ -226,9 +226,12 @@ visitor's workspace. Mocked Google and magic-link requests and callbacks
 verified the `/profile` return path. The production build served shared links
 directly and on refresh under Vite preview without loading the Supabase bundle.
 
-Pending checks include live sign-in redirects, targeted cross-user/database
-privilege and deletion checks, deployed frontend rewrites, cache headers,
-proxy trust, and access-log redaction.
-The rate limiter is in-memory per process; multiple backend instances require
-a shared limiter. These are verification/deployment boundaries, not claims of
-completed acceptance criteria.
+Vercel serves the SPA for nested routes and sets no-store, no-referrer and
+noindex/nofollow for shared pages. Verified with an invalid public link on
+2026-12-22. Hosted GET/HEAD requests use a hashed platform client IP
+(`x-real-ip`) and Supabase counters. Missing IP or budget RPC returns 503.
+Local development keeps the in-memory limiter. See the overall spec for
+migration status. Production checks on 2026-12-22 covered both generated
+magic-link redirects, concurrent sharing enables, anonymous browser refresh,
+private edit isolation, revocation and link rotation. Cross-user privilege
+tests, proxy behavior and access-log redaction still need review.

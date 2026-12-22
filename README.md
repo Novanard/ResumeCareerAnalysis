@@ -53,10 +53,42 @@ locally. Vite handles history fallback in development and preview. When hosting
 document requests to `/index.html` with HTTP 200, preserving the requested URL.
 Keep API requests on the backend and apply the shared-page privacy settings below.
 
-Verify direct visits and refreshes at `/login`, `/upload`, `/profile`, a shared
-link and an unknown nested path on the deployed host. Check both sign-in methods
-from **My profile** on a shared link. The repository has no provider-specific
-deployment configuration.
+## Deploy on Vercel
+
+Production is at [Resume Career Analysis](https://resume-career-analysis.vercel.app)
+with a separate [Express API](https://resume-career-api.vercel.app/api/health).
+The current projects use CLI deployments. GitHub auto-deployment is not connected.
+
+Use separate projects rooted at `Client` (Vite) and `Backend` (Express).
+Both target Node.js 24. The CLI links each folder separately. If importing
+through Git, set each project's Root Directory to its folder with exact case.
+
+1. Apply missing Supabase migrations in filename order. Vercel requires
+   [the request budgets and generation leases](supabase/migrations/202612220001_deployment_limits.sql).
+   The SQL checks in `supabase/tests/deployment_limits.sql` are for an isolated test database.
+   **Existing production database:** The ten earlier migrations predate CLI
+   tracking. Only `202612220001_deployment_limits.sql` was pushed through
+   the CLI. Check migration history and a dry run before future deployments.
+   Do not replay the older SQL against this project.
+2. Configure production variables separately. Set `FRONTEND_ORIGIN` to the
+   exact HTTPS frontend origin without a trailing slash, plus `SUPABASE_URL`,
+   `DEEPSEEK_MODEL` and the two Secrets `SUPABASE_SERVICE_ROLE_KEY` and
+   `DEEPSEEK_API_KEY` on Backend. Leave Vercel system environment variables
+   enabled and `TRUST_PROXY` unset. Client needs only `VITE_SUPABASE_URL`,
+   `VITE_SUPABASE_ANON_KEY` and `VITE_API_URL` (the API origin without `/api`).
+   Rebuild after changes. Never put server credentials in Vite variables.
+3. In Supabase Auth set the site URL to the frontend origin and allow both
+   `/` and `/profile` as full HTTPS redirect URLs. Preserve local callbacks
+   for development. Verify Google and configure SMTP for external magic links.
+4. Run `npx vercel deploy --prod` from each linked folder, API first. Verify
+   `/api/health`, direct visits and refreshes at `/login`, `/upload`, `/profile`,
+   a shared link and an unknown nested path. Test both sign-in methods from
+   **My profile**, upload, private edits, save, read-only analytics, anonymous
+   Q&A and revocation with a synthetic account. Health alone only tests routing.
+
+The application retains its 5 MB file limit. The default Vercel Functions
+request limit is 4.5 MB including multipart overhead. Larger requests can be
+rejected before Express receives them. See [platform limits](https://vercel.com/docs/functions/limitations).
 
 ## Private parsed drafts
 
@@ -157,14 +189,13 @@ has passed according to the user's report after applying the migration. The defa
 available without the sharing migration.
 
 Set `SHARED_PROFILE_RATE_LIMIT` to the per-client requests/minute limit (default
-60). The limiter is per backend process; use shared infrastructure before scaling
-to multiple instances. When behind a proxy, set `TRUST_PROXY` to only its trusted
+60). On Vercel, requests use the platform client IP and shared Supabase budgets.
+Local runs use process memory. Behind other proxies, set `TRUST_PROXY` to only their trusted
 IP addresses/CIDRs. Ensure backend/proxy/hosting access logs redact shared-route
 tokens and owner response URLs. Do not enable analytics on shared routes.
 Frontend hosting must include `/shared/*` in the SPA fallback, send
 `Cache-Control: no-store` on those pages, and preserve the no-referrer and noindex
-directives. These hosting settings and browser interactions require deployment
-verification; this repository does not currently configure a hosting provider.
+directives. `Client/vercel.json` defines the fallback and shared page headers.
 
 ## Recruiter Q&A
 
@@ -180,13 +211,13 @@ or **New conversation**. Suggestions fill the input without submitting it.
 
 `POST /api/shared/profiles/:token/questions` accepts only `{ "question": "..." }`
 (1–1,000 trimmed characters, 4 KB body limit). The existing DeepSeek settings
-are reused; no new database migration is needed beyond the sharing migrations.
+are reused. Vercel also needs the deployment limits migration above.
 Without an AI key the profile remains readable and questions return 503.
 
 The defaults are 10 questions/IP/minute, 20/token/minute, 100 globally/minute,
 and five concurrent generations, configured with `QA_IP_RATE_LIMIT`,
 `QA_TOKEN_RATE_LIMIT`, `QA_GLOBAL_RATE_LIMIT`, and `QA_MAX_CONCURRENT`.
-Limits are per process. Generation times out after 30 seconds and aborts the
+Vercel shares these limits through Supabase. Generation times out after 30 seconds and aborts the
 provider request. Requests never retry automatically. Revocation discards
 in-flight answers; changed saved profiles require reloading and resubmission.
 

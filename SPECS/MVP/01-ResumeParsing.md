@@ -27,6 +27,10 @@ The system should initially support:
 The uploaded file represents one candidate resume.
 
 The initial maximum file size is 5 MB.
+This application limit remains unchanged. On Vercel the default function
+request limit is 4.5 MB including multipart overhead. The platform can
+reject larger requests before the upload handler runs. The deployment
+does not introduce a second upload path or change the validation rules.
 
 The frontend sends the file to the authenticated backend endpoint using:
 

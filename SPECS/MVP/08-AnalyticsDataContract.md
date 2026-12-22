@@ -94,8 +94,14 @@ A baseline cache is regenerated if a model becomes available.
 Within one backend process, concurrent reads of the same profile/revision share
 one extraction. At most four extractions run concurrently; failures have a
 60-second per-key cooldown. No automatic retries incur repeated provider calls.
-These are per-process controls; multiple backend instances need shared deduplication
-and generation budgets. Analytics may incur an automatic AI call on a cache miss
+On Vercel, post-save work is registered with `waitUntil` and remains subject
+to the function deadline. A later read can fill a missing cache. Supabase
+leases limit model extractions to four across workers and deduplicate by a
+hash of profile ID, revision and extraction version. A second worker checks
+the cache for the result for about a minute and returns 503 if still absent.
+Slots expire after 90 seconds. Failed generations block the key for 60 seconds.
+The overall spec tracks live migration status.
+Analytics may incur an automatic AI call on a cache miss
 when viewing a saved/shared profile, unlike explicitly submitted recruiter Q&A.
 
 The existing candidate_analytics table becomes a derived cache through migration
@@ -179,3 +185,8 @@ synthetic account exercised owner cache persistence and reuse, unchanged
 analytics during private editing, shared regeneration after approval, and
 revocation. Cleanup passed. No new migration was needed. This batch did not
 rerun browser or deployed-host checks.
+
+On 2026-12-22 the Vercel API populated the model cache after two successive
+approvals of a synthetic profile. Each cache revision was observed directly
+in Supabase before requesting public analytics for that revision. The first
+revision also rendered a career timeline in a signed-out Chromium session.
