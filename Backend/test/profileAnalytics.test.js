@@ -161,7 +161,7 @@ test('owner analytics are authenticated and read-only; old mutation endpoints ar
 });
 
 test('final main-profile save triggers extraction without requiring analytics approval or failing the save', async () => {
-  const { createApp } = require('../src/app'); const calls = [];
+  const { createApp } = require('../src/createApp'); const calls = [];
   const supabase = { auth: { getUser: async () => ({ data: { user: { id: 'owner' } } }) } };
   const app = createApp({ supabaseClient: supabase, modelClient: {},
     profileRefinementService: { save: async () => ({ id: 'draft', state: 'saved', revision: 2 }) },

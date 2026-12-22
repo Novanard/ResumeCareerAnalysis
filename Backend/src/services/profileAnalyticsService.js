@@ -23,7 +23,7 @@ function baselineAnalytics(profile) {
   return content;
 }
 
-function createProfileAnalyticsService(supabase, modelClient) {
+function createProfileAnalyticsService(supabase, modelClient, limits) {
   const inFlight = new Map();
   const failedUntil = new Map();
   let active = 0;
@@ -35,12 +35,16 @@ function createProfileAnalyticsService(supabase, modelClient) {
     if (!row?.approved_at) throw new ServiceError('Save your profile before viewing analytics', 409);
     const { rawMetadata: _metadata, ...profile } = fromCandidateProfileRow(row);
     const key = `${row.id}:${row.revision}:${EXTRACTION_VERSION}`;
-    const { data: cached, error } = await supabase.from('candidate_analytics').select('*').eq('candidate_profile_id', row.id).maybeSingle();
-    if (error) storageError(error);
     const method = modelClient?.generateCandidateProfile ? 'model' : 'baseline';
-    if (cached?.profile_revision === row.revision && cached.extraction_version === EXTRACTION_VERSION && cached.extraction_method === method && validateProfileAnalytics(cached.content, profile).valid) {
-      return { content: cached.content, generatedAt: cached.generated_at, method, extractionVersion: EXTRACTION_VERSION };
+    async function readCache() {
+      const { data: cached, error } = await supabase.from('candidate_analytics').select('*').eq('candidate_profile_id', row.id).maybeSingle();
+      if (error) storageError(error);
+      if (cached?.profile_revision === row.revision && cached.extraction_version === EXTRACTION_VERSION && cached.extraction_method === method && validateProfileAnalytics(cached.content, profile).valid) {
+        return { content: cached.content, generatedAt: cached.generated_at, method, extractionVersion: EXTRACTION_VERSION };
+      }
     }
+    const cached = await readCache();
+    if (cached) return cached;
     if (inFlight.has(key)) return inFlight.get(key);
     const now = Date.now();
     for (const [entry, until] of failedUntil) if (until <= now) failedUntil.delete(entry);
@@ -50,7 +54,24 @@ function createProfileAnalyticsService(supabase, modelClient) {
     // Start on the next microtask so even synchronous validation failures clear
     // a registered in-flight entry instead of leaving a rejected promise cached.
     const operation = Promise.resolve().then(async () => {
+      let release;
+      let cooldown = false;
       try {
+        if (limits?.acquire && method === 'model') {
+          release = await limits.acquire('analytics', 4, key);
+          if (!release) {
+            // Another instance is generating this revision. Only read its result.
+            for (const delay of [500, 1000, 2000, 3000, 5000, 8000, 10000, 12000, 12000, 12000]) {
+              await new Promise(resolve => setTimeout(resolve, delay));
+              const ready = await readCache();
+              if (ready) return ready;
+            }
+            throw new ServiceError('Analytics are not ready. Please retry shortly.', 503);
+          }
+          // A previous worker may have finished between our first read and claim.
+          const ready = await readCache();
+          if (ready) return ready;
+        }
         let content = baselineAnalytics(profile);
         if (method === 'model') {
           try { content = await modelClient.generateCandidateProfile(analyticsRequest(profile)); }
@@ -70,9 +91,14 @@ function createProfileAnalyticsService(supabase, modelClient) {
         if (writeError) storageError(writeError);
         return { content: data.content, generatedAt: data.generated_at, method, extractionVersion: EXTRACTION_VERSION };
       } catch (error) {
-        if (error.statusCode !== 409) failedUntil.set(key, Date.now() + 60000);
+        cooldown = error.statusCode !== 409 && (!limits?.acquire || Boolean(release));
+        if (cooldown) failedUntil.set(key, Date.now() + 60000);
         throw error;
-      } finally { active--; inFlight.delete(key); }
+      } finally {
+        active--;
+        inFlight.delete(key);
+        await release?.(cooldown);
+      }
     });
     inFlight.set(key, operation);
     return operation;

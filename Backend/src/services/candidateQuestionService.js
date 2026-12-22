@@ -11,7 +11,7 @@ function hasInformation(value) {
   return false;
 }
 
-function createCandidateQuestionService({ sharing, modelClient, capacity = 5, timeoutMs = 30000 }) {
+function createCandidateQuestionService({ sharing, modelClient, capacity = 5, timeoutMs = 30000, limits }) {
   let active = 0;
   return {
     async answer({ token, question }) {
@@ -22,6 +22,7 @@ function createCandidateQuestionService({ sharing, modelClient, capacity = 5, ti
       if (typeof modelClient?.answerCandidateQuestion !== 'function' || active >= capacity) {
         throw new ServiceError('Candidate Q&A is temporarily unavailable. Try again later.', 503);
       }
+      const release = await limits?.acquire?.('qa', capacity);
       active++;
       const controller = new AbortController();
       let timer;
@@ -62,6 +63,7 @@ function createCandidateQuestionService({ sharing, modelClient, capacity = 5, ti
       } finally {
         clearTimeout(timer);
         active--;
+        await release?.();
       }
     },
   };
