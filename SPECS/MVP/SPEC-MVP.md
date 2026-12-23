@@ -23,8 +23,11 @@ Saved draft work remains available when the candidate signs in again.
 ## Recruiter workflow
 
 Anyone with an active link can read the latest approved profile without an
-account, [ask questions](06-RecruiterQA.md) and explore the
-[dashboard](07-DashboardAnalytics.md). The system [generates analytics](08-AnalyticsDataContract.md)
+account, [ask about the candidate](06-RecruiterQA.md) and explore the
+[dashboard](07-DashboardAnalytics.md). The server screens questions before
+sending the profile to the AI provider. Unrelated requests, including
+requests to fix pasted code, receive a prompt to ask about the candidate.
+The system [generates analytics](08-AnalyticsDataContract.md)
 automatically after a save. The candidate approves only the main profile.
 
 ## End-to-end acceptance check

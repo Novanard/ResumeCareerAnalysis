@@ -13,8 +13,9 @@ const ip = '192.0.2.55';
 function hosted(rpc, overrides = {}) {
   return createApp({
     environment, supabaseClient: { rpc },
-    profileSharingService: { readSnapshot: async () => ({ profile: { skills: ['React'] }, profileRevision: 1 }) },
-    modelClient: { answerCandidateQuestion: async () => ({ status: 'answered', answer: 'React', sources: ['skills'] }) },
+    profileSharingService: { readRevision: async () => 1, readSnapshot: async () => ({ profile: { skills: ['React'] }, profileRevision: 1 }) },
+    modelClient: { classifyCandidateQuestion: async () => ({ inScope: true }),
+      answerCandidateQuestion: async () => ({ status: 'answered', answer: 'React', sources: ['skills'] }) },
     ...overrides,
   });
 }
@@ -66,6 +67,9 @@ test('hosted Q&A consumes separate hashed budgets and releases its global slot',
   assert.equal(events[1][1].p_capacity, 5);
   assert.deepEqual(events[2][1], { p_id: slot, p_cooldown: false });
   for (const value of [ip, token, 'Skills?']) assert.ok(!JSON.stringify(events).includes(value));
+  events.length = 0;
+  await request(app).post(path + '/questions').set('x-real-ip', ip).send({ question: 'What is 1+1?' }).expect(200);
+  assert.deepEqual(events.map(([name]) => name), ['consume_request_budget']);
 });
 
 test('distributed analytics distinguish an existing worker, failure cooldown and exhaustion', async () => {

@@ -1,4 +1,4 @@
-// Live quality evaluation: four paid AI requests with synthetic public data only.
+// Live quality evaluation: up to eight paid AI requests with synthetic public data only.
 require('dotenv').config({ path: require('node:path').resolve(__dirname, '../.env'), quiet: true });
 const assert = require('node:assert/strict');
 const { createDeepSeekClientFromEnv } = require('../src/ai/deepSeekClient');
@@ -18,7 +18,7 @@ async function main() {
   ];
   const profile = publicProfile(toCandidateProfileRow(content));
   const service = createCandidateQuestionService({ modelClient,
-    sharing: { readSnapshot: async () => ({ profile, profileRevision: 1 }) } });
+    sharing: { readRevision: async () => 1, readSnapshot: async () => ({ profile, profileRevision: 1 }) } });
   const cases = [
     { name: 'hands-on Java', question: 'Does this person have hands-on experience in Java?', status: 'answered',
       check(result) {

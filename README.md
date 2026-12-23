@@ -212,7 +212,17 @@ or **New conversation**. Suggestions fill the input without submitting it.
 `POST /api/shared/profiles/:token/questions` accepts only `{ "question": "..." }`
 (1–1,000 trimmed characters, 4 KB body limit). The existing DeepSeek settings
 are reused. Vercel also needs the deployment limits migration above.
-Without an AI key the profile remains readable and questions return 503.
+The server checks the active link and saved revision before reading profile
+content. Simple arithmetic, recognizable code snippets and explicit syntax
+repair requests stop locally. Questions about the candidate’s debugging
+experience remain eligible. The two
+unchanged suggestions go directly to answer generation. Other questions
+first use a short, question-only AI classification call. Only an affirmative
+result permits a second call with the approved shared profile. Both calls
+share one concurrency slot and timeout. An `out_of_scope` result shows fixed
+guidance. An `unavailable` answer means the candidate question could not be
+answered from the profile. Without an AI key the profile remains readable
+and requests that require AI return 503.
 
 The defaults are 10 questions/IP/minute, 20/token/minute, 100 globally/minute,
 and five concurrent generations, configured with `QA_IP_RATE_LIMIT`,
@@ -224,9 +234,10 @@ in-flight answers; changed saved profiles require reloading and resubmission.
 Run `npm test` in Backend for deterministic Q&A checks. In Client, install the
 test browser with `npx playwright install chromium`, then run `npm run test:e2e`.
 Browser tests mock the public API; they do not use real candidate data or AI.
-From Backend, `node scripts/evaluate-recruiter-qa.js` makes seven paid AI calls
-using a synthetic profile and prints answers for factual review.
-`node scripts/evaluate-recruiter-evidence.js` makes four additional synthetic
+From Backend, `node scripts/evaluate-recruiter-qa.js` makes up to 19 paid AI calls
+using a synthetic profile, checks that unrelated tasks never load it and
+prints answers for factual review.
+`node scripts/evaluate-recruiter-evidence.js` makes up to eight additional synthetic
 AI requests checking concrete Java project examples, a skills-only Python
 entry, project versus professional experience, and missing Kafka information.
 `node scripts/verify-live-workflow.js --qa` also exercises the complete live

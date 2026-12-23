@@ -118,7 +118,7 @@ export default function RecruiterQuestions({ token, profileRevision, onUnavailab
     <div className="qa-introduction">
     <p>AI answers use only the saved shared profile and may be incomplete.
       Ask a complete question; previous messages are not used as context.</p>
-    <details><summary>About these answers</summary><p>Your question and the shared profile are sent to our AI provider to generate an answer. This conversation clears when you refresh or leave.</p></details>
+    <details><summary>About these answers</summary><p>We may send your question alone to our AI provider to check whether it’s about the candidate. For questions that pass, we send the question and shared profile to generate an answer. This conversation clears when you refresh or leave.</p></details>
     <div className="question-suggestions">
       {['What technologies has this candidate used?', 'What work experience is listed?'].map(text =>
         <button key={text} type="button" disabled={pending} onClick={() => setQuestion(text)}>{text}</button>)}
@@ -128,9 +128,12 @@ export default function RecruiterQuestions({ token, profileRevision, onUnavailab
     <ol ref={transcript} className="question-transcript" aria-live="polite" aria-relevant="additions text">
       {exchanges.map((item, index) => <li key={index}>
         <p><strong>You:</strong> {item.question}</p>
-        <p><strong>AI answer:</strong> {item.result.answer}</p>
-        {item.result.status !== 'answered' && <p>{item.result.status === 'partial' ? 'Partially supported by the profile' : 'Information unavailable in the profile'}</p>}
-        {item.result.sources.length > 0 && <p>Sources: {item.result.sources.map(source => labels[source]).join(', ')}</p>}
+        {item.result.status === 'out_of_scope' ? <p>{item.result.answer}</p> : <>
+          <p><strong>AI answer:</strong> {item.result.answer}</p>
+          {item.result.status === 'partial' && <p>Partially supported by the profile</p>}
+          {item.result.status === 'unavailable' && <p>Information unavailable in the profile</p>}
+          {item.result.sources.length > 0 && <p>Sources: {item.result.sources.map(source => labels[source]).join(', ')}</p>}
+        </>}
       </li>)}
     </ol>
     <div className="qa-composer">
@@ -144,7 +147,7 @@ export default function RecruiterQuestions({ token, profileRevision, onUnavailab
         {pending ? 'Generating answer...' : 'Ask candidate profile'}
       </button>
     </form>
-    <p role="status">{pending ? 'Generating an answer from the shared profile...' : ''}</p>
+    <p role="status">{pending ? 'Checking your question...' : ''}</p>
     {error && <p role="alert">{error} Your question is kept above; select Ask candidate profile to retry.</p>}
     <button type="button" disabled={pending} onClick={() => { setExchanges([]); setQuestion(''); setError('') }}>New conversation</button>
     </div>

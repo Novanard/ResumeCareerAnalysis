@@ -17,6 +17,18 @@ tests with simulated responses checked navigation and error handling.
 | [06](06-RecruiterQA.md) · Questions | A deployed answer cited the saved profile. Two earlier tests failed to label partially supported answers correctly. |
 | [07](07-DashboardAnalytics.md) and [08](08-AnalyticsDataContract.md) · Analytics | The deployed timeline rendered and analytics refreshed after a second approval. A separate recheck kept benchmark values while dropping unsupported dates and evidence links. |
 
+## Recruiter question screening on 23 December 2026
+
+Local API tests confirm that “What is 1+1?” checks link access and revision
+without reading profile content or calling AI. Eight code examples,
+including a mixed request to describe experience and fix code, also
+stopped locally. Technical questions about the candidate’s experience
+continued to the relevance check. With simulated provider
+responses, a negative or malformed relevance check prevented profile
+access. Browser tests with simulated API responses showed guidance for an
+unrelated request and allowed a new candidate question. This change
+requires no migration. Deployment and live checks are pending.
+
 ## Known issue with recruiter answers
 
 In two sample questions, the AI reported that information was unavailable
@@ -27,6 +39,10 @@ cite its section and explain what is missing.
 
 ## Remaining checks
 
+- Verify the new approval and revision query against live Supabase. Check
+  the deployed chat and evaluate the live model on unrelated, mixed and
+  legitimate short questions. Simulated results cannot establish how
+  accurately the provider classifies free-form requests.
 - Repeat both partial-answer cases and check that the AI distinguishes
   project work from employment in other examples.
 - Confirm real email delivery and complete Google sign-in. Generated

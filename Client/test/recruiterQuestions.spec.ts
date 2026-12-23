@@ -164,6 +164,26 @@ test('partial and unavailable answers have distinct labels and blank input canno
   await expect(page.locator('.question-transcript li').last()).not.toContainText('Sources:')
 })
 
+test('off-topic questions show guidance without a missing fact or AI answer label', async ({ page }) => {
+  await mock(page, async route => {
+    const offTopic = route.request().postDataJSON().question === 'What is 1+1?'
+    await route.fulfill({ json: offTopic
+      ? { ...result, status: 'out_of_scope', sources: [], answer: 'Please ask about this candidate’s experience.' }
+      : result })
+  })
+  const input = page.getByRole('textbox')
+  const send = page.getByRole('button', { name: 'Ask candidate profile', exact: true })
+  await input.fill('What is 1+1?')
+  await send.click()
+  const transcript = page.locator('.question-transcript')
+  await expect(transcript).toContainText('Please ask about this candidate')
+  await expect(transcript).not.toContainText(/AI answer:|Information unavailable|Sources:/)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await input.fill('Skills?')
+  await send.click()
+  await expect(transcript).toContainText('Sources: Skills')
+})
+
 test('revoked link clears profile and earlier answers', async ({ page }) => {
   let calls = 0
   await mock(page, async route => {

@@ -65,7 +65,7 @@ export class SharedProfileError extends Error {
 }
 export interface CandidateAnswer {
   answer: string
-  status: 'answered' | 'partial' | 'unavailable'
+  status: 'answered' | 'partial' | 'unavailable' | 'out_of_scope'
   sources: Array<Exclude<keyof PublicProfile, 'schemaVersion'>>
   profileRevision: number
 }

@@ -1,6 +1,6 @@
 const DEFAULT_BASE_URL = "https://api.deepseek.com";
 const DEFAULT_MODEL = "deepseek-flash";
-const { buildCandidateQuestionRequest } = require('./candidateQuestionPrompt');
+const { buildCandidateQuestionRequest, buildQuestionScopeRequest } = require('./candidateQuestionPrompt');
 
 class DeepSeekClientError extends Error {
   constructor(message) {
@@ -16,7 +16,7 @@ function hasRealApiKey(apiKey) {
 function createDeepSeekClient({ apiKey, model = DEFAULT_MODEL, baseUrl = DEFAULT_BASE_URL, fetchImpl = fetch }) {
   if (!hasRealApiKey(apiKey)) return undefined;
 
-  async function generateJson({ instructions, input, schema, signal }) {
+  async function generateJson({ instructions, input, schema, signal, maxTokens }) {
       const response = await fetchImpl(`${baseUrl.replace(/\/$/, "")}/chat/completions`, {
         method: "POST",
         headers: {
@@ -26,6 +26,7 @@ function createDeepSeekClient({ apiKey, model = DEFAULT_MODEL, baseUrl = DEFAULT
         signal: signal || AbortSignal.timeout(60_000),
         body: JSON.stringify({
           model,
+          max_tokens: maxTokens,
           messages: [
             {
               role: "system",
@@ -62,6 +63,9 @@ function createDeepSeekClient({ apiKey, model = DEFAULT_MODEL, baseUrl = DEFAULT
   }
   return {
     generateCandidateProfile: generateJson,
+    async classifyCandidateQuestion({ question, signal }) {
+      return generateJson({ ...buildQuestionScopeRequest(question), signal, maxTokens: 32 });
+    },
     async answerCandidateQuestion({ profile, question, signal }) {
       return generateJson({ ...buildCandidateQuestionRequest({ profile, question }), signal });
     },

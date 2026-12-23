@@ -32,14 +32,18 @@ function publicProfile(row) {
 }
 function createProfileSharingService(supabase, environment = process.env, analyticsService) {
   const derived = analyticsService || createProfileAnalyticsService(supabase);
-  async function readSnapshot(token) {
+  async function readSharedRow(token, columns) {
     if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw new ServiceError('Shared profile unavailable', 404);
     const { data, error } = await supabase.from('candidate_profile_shares')
-      .select('candidate_profiles!inner(*)').eq('token', token).eq('enabled', true).maybeSingle();
+      .select(`candidate_profiles!inner(${columns})`).eq('token', token).eq('enabled', true).maybeSingle();
     checkSetup(error);
     if (error) throw new ServiceError('Unable to load shared profile');
     const row = data?.candidate_profiles;
     if (!row?.approved_at) throw new ServiceError('Shared profile unavailable', 404);
+    return row;
+  }
+  async function readSnapshot(token) {
+    const row = await readSharedRow(token, '*');
     return { profile: publicProfile(row), profileRevision: row.revision };
   }
   function checkSetup(error) {
@@ -79,6 +83,9 @@ function createProfileSharingService(supabase, environment = process.env, analyt
       return status(data?.[0]);
     },
     readSnapshot,
+    async readRevision(token) {
+      return (await readSharedRow(token, 'approved_at,revision')).revision;
+    },
     async readAnalytics(token) {
       const before = await readSnapshot(token);
       const { data, error } = await supabase.from('candidate_profile_shares')
